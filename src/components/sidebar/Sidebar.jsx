@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { navigationForRole } from "./navigation.mjs";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 
@@ -15,7 +16,7 @@ const getInitials = (name) => {
 
 const NavItem = ({ href, icon, label, badge, isCollapsed }) => {
   const pathname = usePathname();
-  const active = pathname === href;
+  const active = pathname === href || pathname.startsWith(href + "/");
 
   return (
     <Link
@@ -56,7 +57,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
 
   return (
     <aside
-      className={`fixed left-0 top-0 h-full flex flex-col py-6 bg-surface font-['Manrope'] text-sm tracking-wide z-50 transition-all duration-300 ease-in-out border-r border-surface-container-high  ${isCollapsed ? "w-20" : "w-64"
+      className={`fixed left-0 top-0 h-dvh hidden lg:flex flex-col py-6 bg-surface font-['Manrope'] text-sm tracking-wide z-50 transition-all duration-300 ease-in-out border-r border-surface-container-high  ${isCollapsed ? "w-20" : "w-64"
         }`}
     >
       {/* Brand & Toggle */}
@@ -82,38 +83,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
       </div>
 
       {/* Navigation — filtrado por rol */}
-      <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
-        {/* Dashboard: todos menos CAPTADOR */}
-        {userRole !== "CAPTADOR" && (
-          <NavItem href="/dashboard" icon="dashboard" label="Dashboard" isCollapsed={isCollapsed} />
-        )}
-
-        {/* Captaciones: todos */}
-        <NavItem href="/captaciones" icon="payments" label="Captaciones" isCollapsed={isCollapsed} />
-
-        {/* Pre-Siniestros: no CAPTADOR */}
-        {userRole !== "CAPTADOR" && (
-          <NavItem href="/pre-siniestro" icon="fact_check" label="Pre-Siniestros" isCollapsed={isCollapsed} />
-        )}
-
-        {/* Siniestros: no CAPTADOR */}
-        {userRole !== "CAPTADOR" && (
-          <NavItem href="/siniestros" icon="emergency" label="Siniestros" isCollapsed={isCollapsed} />
-        )}
-
-        {/* Historial: solo roles avanzados */}
-        {!["CAPTADOR", "ASESOR"].includes(userRole) && (
-          <NavItem href="/historial" icon="history" label="Historial" isCollapsed={isCollapsed} />
-        )}
-
-        {/* Usuarios y Configuración: exclusivo MASTER */}
-        {userRole === "MASTER" && (
-          <NavItem href="/usuarios" icon="group" label="Usuarios" isCollapsed={isCollapsed} />
-        )}
-        {userRole === "MASTER" && (
-          <NavItem href="/configuracion" icon="settings" label="Configuración" isCollapsed={isCollapsed} />
-        )}
-      </nav>
+      <nav aria-label="Navegación principal" className="flex-1 min-h-0 px-3 space-y-1 overflow-y-auto">{navigationForRole(userRole).map(item => <NavItem key={item.href} {...item} isCollapsed={isCollapsed} />)}</nav>
 
       {/* QR Code */}
       {!isCollapsed && (

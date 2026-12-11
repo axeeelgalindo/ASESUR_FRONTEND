@@ -10,6 +10,7 @@ export const config = {
     // Configura aquí todas las rutas privadas que requieran sesión activa.
     // Cualquier intento de acceder sin token válido redirigirá al "signIn" (/login).
     matcher: [
+        "/tickets/:path*",
         "/",
         "/dashboard/:path*",
         "/captaciones/:path*",

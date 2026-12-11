@@ -1,4 +1,5 @@
 "use client";
+import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { caseRole, managesAllCases } from "@/lib/casePermissions";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import CasePhotos from "@/components/CasePhotos";
@@ -253,7 +254,7 @@ export default function CaptacionesPage() {
   };
 
   return (
-    <main className="max-w-[1600px] mx-auto px-6 py-10 lg:px-12">
+    <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-10 lg:px-12">
       {/* Header Area */}
       <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between font-sans">
         <div className="flex items-center gap-4">
@@ -281,7 +282,7 @@ export default function CaptacionesPage() {
       {/* Success Notification */}
       {successToast && (
         <div className="mb-6 flex flex-col gap-2 rounded-2xl border border-green-500/20 bg-green-500/10 p-4 animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-center gap-3 text-green-700 dark:text-green-400 font-bold text-sm">
+          <div className="flex max-sm:flex-wrap items-center gap-3 text-green-700 dark:text-green-400 font-bold text-sm">
             <span className="material-symbols-outlined text-green-600 text-lg">check_circle</span>
             <span>{successToast.message}</span>
           </div>
@@ -295,7 +296,7 @@ export default function CaptacionesPage() {
 
       {/* Filters Bar */}
       <section className="mb-8">
-        <div className="bg-surface-container-low rounded-[2rem] border border-outline-variant/10 p-6 md:p-8 shadow-sm backdrop-blur-xl">
+        <div className="bg-surface-container-low rounded-[2rem] border border-outline-variant/10 p-4 sm:p-6 md:p-8 shadow-sm backdrop-blur-xl">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 items-end font-sans">
             {/* Row 1, Col 1-2: Search */}
             <div className="sm:col-span-2 relative">
@@ -306,7 +307,7 @@ export default function CaptacionesPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="w-full bg-surface-container focus:bg-surface-container-high border border-outline-variant/10 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 rounded-2xl pl-12 pr-4 h-12 text-on-surface placeholder:text-on-surface-variant/40 transition-all outline-none text-sm font-medium"
-                  placeholder="Buscar por folio, cliente, RUT, dirección..."
+                  placeholder="Nº siniestro, cliente, dirección"
                   type="text"
                 />
               </div>
@@ -428,7 +429,7 @@ export default function CaptacionesPage() {
                 )}
               >
                 <div className={cls("h-1.5 w-full", isAsignado ? "bg-primary" : "bg-secondary")}></div>
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                   <div className="flex justify-between items-start mb-4">
                     <span className="text-[10px] font-bold tracking-widest text-on-surface-variant uppercase">
                       SIN-{String(c.folio).padStart(6, "0")}
@@ -445,15 +446,15 @@ export default function CaptacionesPage() {
                   </p>
 
                   <div className="space-y-3 mb-8">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                       <span className="text-on-surface-variant uppercase font-bold tracking-tighter opacity-70">Dirección</span>
                       <span className="text-on-surface font-semibold truncate max-w-[140px]">{c.direccion || "—"}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                       <span className="text-on-surface-variant uppercase font-bold tracking-tighter opacity-70">Captador</span>
                       <span className="text-on-surface font-semibold truncate max-w-[140px]">{c.captadoPor?.nombre || c.captadoPor?.email || "—"}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                       <span className="text-on-surface-variant uppercase font-bold tracking-tighter opacity-70">Actualización</span>
                       <span className="text-on-surface">
                         {c.actualizadoEn ? new Date(c.actualizadoEn).toLocaleDateString("es-CL") : "—"}
@@ -462,7 +463,7 @@ export default function CaptacionesPage() {
                   </div>
 
                   <div className="flex gap-2">
-                    <button className="flex-1 bg-surface-container-highest text-on-surface text-[10px] font-bold py-3 rounded-lg hover:bg-primary hover:text-on-primary transition-colors uppercase tracking-widest">
+                    <button className="flex-1 min-w-0 bg-surface-container-highest text-on-surface text-[10px] font-bold py-3 rounded-lg hover:bg-primary hover:text-on-primary transition-colors uppercase tracking-widest">
                       Detalles
                     </button>
                     <button className="aspect-square bg-surface-container-highest text-on-surface p-2 rounded-lg hover:text-secondary transition-colors flex items-center justify-center">
@@ -477,16 +478,16 @@ export default function CaptacionesPage() {
       ) : (
         /* LIST VIEW */
         <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 overflow-hidden shadow-sm">
-          <table className="w-full text-left">
+          <ResponsiveTable className="w-full text-left">
             <thead>
               <tr className="bg-surface-container text-[10px] uppercase tracking-widest text-on-surface-variant font-bold border-b border-outline-variant/10">
-                <th className="px-8 py-5">Folio</th>
-                <th className="px-8 py-5">Cliente</th>
-                <th className="px-8 py-5">Ramo</th>
-                <th className="px-8 py-5">Captador</th>
-                <th className="px-8 py-5">Estado</th>
-                <th className="px-8 py-5">Actualizado</th>
-                <th className="px-8 py-5"></th>
+                <th className="px-4 sm:px-8 py-5">Folio</th>
+                <th className="px-4 sm:px-8 py-5">Cliente</th>
+                <th className="px-4 sm:px-8 py-5">Ramo</th>
+                <th className="px-4 sm:px-8 py-5">Captador</th>
+                <th className="px-4 sm:px-8 py-5">Estado</th>
+                <th className="px-4 sm:px-8 py-5">Actualizado</th>
+                <th className="px-4 sm:px-8 py-5"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/5">
@@ -501,35 +502,35 @@ export default function CaptacionesPage() {
                        c.esCasoAsesur ? "border-l-4 border-l-primary bg-primary/[0.01]" : "border-l-4 border-l-amber-500 bg-amber-500/[0.01]"
                     )}
                   >
-                    <td className="px-8 py-5 font-bold text-on-surface">
+                    <td className="px-4 sm:px-8 py-5 font-bold text-on-surface">
                       SIN-{String(c.folio).padStart(6, "0")}
                     </td>
-                    <td className="px-8 py-5">
+                    <td className="px-4 sm:px-8 py-5">
                       <div className="font-bold text-on-surface">{c.nombreCliente}</div>
                       <div className="text-[10px] text-on-surface-variant font-medium">{c.rutCliente}</div>
                     </td>
-                    <td className="px-8 py-5 text-xs text-on-surface font-medium">
+                    <td className="px-4 sm:px-8 py-5 text-xs text-on-surface font-medium">
                       {TipoCasoLabel[c.tipo] || c.tipo}
                     </td>
-                    <td className="px-8 py-5 text-xs text-on-surface font-medium">
+                    <td className="px-4 sm:px-8 py-5 text-xs text-on-surface font-medium">
                       {c.captadoPor?.nombre || c.captadoPor?.email || "—"}
                     </td>
-                    <td className="px-8 py-5">
+                    <td className="px-4 sm:px-8 py-5">
                       <Pill tone={isAsignado ? "green" : c.estado === "PENDIENTE_AUTORIZACION" ? "blue" : "amber"}>
                         {isAsignado ? "Asignado" : c.estado === "PENDIENTE_AUTORIZACION" ? "Espera VB" : "Pendiente"}
                       </Pill>
                     </td>
-                    <td className="px-8 py-5 text-xs text-on-surface-variant font-medium">
+                    <td className="px-4 sm:px-8 py-5 text-xs text-on-surface-variant font-medium">
                       {c.actualizadoEn ? new Date(c.actualizadoEn).toLocaleDateString("es-CL") : "—"}
                     </td>
-                    <td className="px-8 py-5 text-right">
+                    <td className="px-4 sm:px-8 py-5 text-right">
                       <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">chevron_right</span>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -546,7 +547,7 @@ export default function CaptacionesPage() {
         <div className="fixed inset-0 z-[70] flex justify-end">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpenDetail(false)}></div>
           <div className="relative w-full max-w-2xl bg-surface-container h-full shadow-2xl overflow-y-auto animate-in slide-in-from-right duration-300">
-            <div className="sticky top-0 z-10 flex items-center justify-between px-8 py-6 bg-surface-container border-b border-outline-variant/10">
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-8 py-6 bg-surface-container border-b border-outline-variant/10">
               <h2 className="font-headline font-extrabold text-xl text-on-surface uppercase tracking-tight">
                 Detalle SIN-{String(selected?.folio).padStart(6, "0")}
               </h2>
@@ -560,9 +561,9 @@ export default function CaptacionesPage() {
               </div>
             </div>
 
-            <div className="p-8 space-y-8">
+            <div className="p-4 sm:p-8 space-y-8">
               {/* Resumen */}
-              <section className="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/10">
+              <section className="bg-surface-container-low p-4 sm:p-6 rounded-2xl border border-outline-variant/10">
                 <div className="flex justify-between items-start mb-6">
                   <div>
                     <h3 className="text-on-surface font-bold mb-1">{selected.nombreCliente}</h3>
@@ -574,7 +575,7 @@ export default function CaptacionesPage() {
                     </Pill>
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div className="space-y-1">
                     <p className="text-on-surface-variant font-bold uppercase tracking-tighter opacity-60">Dirección</p>
                     <p className="text-on-surface font-medium">{selected.direccion || "—"}</p>
@@ -596,7 +597,7 @@ export default function CaptacionesPage() {
                   <h4 className="font-headline font-bold text-sm uppercase tracking-widest text-secondary">Validación y Asignación de Asesor</h4>
                   
                   {!managesAllCases(session?.user) && selected.estado !== "PENDIENTE_AUTORIZACION" && !selected.asesorId ? (
-                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-amber-800 text-sm flex items-center gap-3">
+                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-amber-800 text-sm flex max-sm:flex-wrap items-center gap-3">
                        <span className="material-symbols-outlined">warning</span>
                        <p className="font-medium">La captación aún no está lista para VB. El captador debe finalizarla.</p>
                     </div>
@@ -609,7 +610,7 @@ export default function CaptacionesPage() {
                         <select
                           value={asesorPick}
                           onChange={(e) => setAsesorPick(e.target.value)}
-                          className="flex-1 bg-surface-container-low text-on-surface text-sm font-semibold p-3 rounded-xl border border-outline-variant/10 outline-none focus:ring-1 focus:ring-primary"
+                          className="flex-1 min-w-0 bg-surface-container-low text-on-surface text-sm font-semibold p-3 rounded-xl border border-outline-variant/10 outline-none focus:ring-1 focus:ring-primary"
                         >
                           <option value="">Seleccionar asesor...</option>
                           {asesores.map(u => (
@@ -619,7 +620,7 @@ export default function CaptacionesPage() {
                         <button
                           onClick={saveAsignacion}
                           disabled={busy || !asesorPick}
-                          className="bg-secondary hover:bg-secondary/90 text-on-secondary font-bold px-6 py-3 rounded-xl disabled:opacity-50 transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
+                          className="bg-secondary hover:bg-secondary/90 text-on-secondary font-bold px-4 sm:px-6 py-3 rounded-xl disabled:opacity-50 transition-all active:scale-95 flex items-center gap-2 cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-lg">fact_check</span>
                           Dar VB y Escalar
@@ -656,9 +657,9 @@ export default function CaptacionesPage() {
                       href={fileUrl(d.urlArchivo)}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center justify-between p-4 bg-surface-container-low border border-outline-variant/10 rounded-xl hover:bg-surface-container-highest transition-colors group"
+                      className="flex flex-wrap items-center justify-between gap-3 p-4 bg-surface-container-low border border-outline-variant/10 rounded-xl hover:bg-surface-container-highest transition-colors group"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex max-sm:flex-wrap items-center gap-3">
                         <span className="material-symbols-outlined text-primary">description</span>
                         <div>
                           <p className="text-on-surface text-xs font-bold">{d.tipo}</p>

@@ -8,6 +8,7 @@ import TopBar from "@/components/sidebar/TopBar";
 export default function ProtectedLayout({ children }) {
   const { status } = useSession();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   if (status === "loading") {
     return (
@@ -29,17 +30,16 @@ export default function ProtectedLayout({ children }) {
 
       {/* Área derecha: deja espacio al sidebar */}
       <div
-        className="transition-all duration-300 ease-in-out"
-        style={{ paddingLeft: isCollapsed ? "80px" : "256px" }}
+        className={`min-w-0 w-full transition-[padding] duration-200 motion-reduce:transition-none ${isCollapsed ? "lg:pl-20" : "lg:pl-64"}`}
       >
         {/* Layout columna con TopBar sticky y contenido con scroll */}
         <div className="flex flex-col">
           <div className="sticky top-0 z-40">
-            <TopBar />
+            <TopBar mobileOpen={mobileOpen} onToggleMobile={() => setMobileOpen(value => !value)} onCloseMobile={() => setMobileOpen(false)} />
           </div>
 
           {/* SOLO aquí se hace scroll */}
-          <main className="flex-1 overflow-y-auto">
+          <main className="min-w-0 w-full max-w-full flex-1 [overflow-wrap:anywhere] [&_.grid>*]:min-w-0 [&_input]:min-w-0 [&_select]:min-w-0 [&_textarea]:min-w-0 [&_img]:max-w-full [&_canvas]:max-w-full">
             {children}
           </main>
         </div>

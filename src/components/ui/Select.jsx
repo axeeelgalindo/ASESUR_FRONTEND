@@ -1,4 +1,17 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useId } from "react";
+import Popper from "@mui/material/Popper";
+
+const menuModifiers = [
+    { name: "offset", options: { offset: [0, 6] } },
+    { name: "preventOverflow", options: { padding: 8 } },
+    {
+        name: "matchTriggerWidth",
+        enabled: true,
+        phase: "beforeWrite",
+        requires: ["computeStyles"],
+        fn: ({ state }) => { state.styles.popper.width = `${state.rects.reference.width}px`; },
+    },
+];
 
 function cls(...s) {
     return s.filter(Boolean).join(" ");
@@ -7,6 +20,9 @@ function cls(...s) {
 export function Select({ label, value, onChange, options = [], disabled = false, className }) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
+    const triggerRef = useRef(null);
+    const menuRef = useRef(null);
+    const menuId = useId();
 
     // Find selected option
     const selectedOption = options.find(o => String(o.value) === String(value));
@@ -15,7 +31,7 @@ export function Select({ label, value, onChange, options = [], disabled = false,
     // Close when clicking outside
     useEffect(() => {
         function handleClickOutside(event) {
-            if (containerRef.current && !containerRef.current.contains(event.target)) {
+            if (!containerRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) {
                 setIsOpen(false);
             }
         }
@@ -28,17 +44,48 @@ export function Select({ label, value, onChange, options = [], disabled = false,
             onChange(val);
         }
         setIsOpen(false);
+        triggerRef.current?.focus();
+    };
+
+    const handleKeyDown = (event) => {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            setIsOpen(false);
+            triggerRef.current?.focus();
+        }
+        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+            event.preventDefault();
+            const items = Array.from(menuRef.current?.querySelectorAll("button") || []);
+            const current = items.indexOf(document.activeElement);
+            const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+                : event.key === "ArrowDown" ? (current + 1) % items.length
+                : (current <= 0 ? items.length - 1 : current - 1);
+            items[next]?.focus();
+        }
     };
 
     return (
-        <div ref={containerRef} className={cls("flex flex-col gap-1.5 relative w-full", disabled && "opacity-50", className)}>
+        <div ref={containerRef} className={cls("flex min-w-0 flex-col gap-1.5 relative w-full", disabled && "opacity-50", className)}>
             {label && <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70">{label}</span>}
             
             <button
                 type="button"
+                ref={triggerRef}
+                aria-label={label || displayLabel}
+                aria-expanded={isOpen && !disabled}
+                aria-controls={isOpen ? menuId : undefined}
+                aria-haspopup="listbox"
                 disabled={disabled}
                 onClick={() => setIsOpen(!isOpen)}
-                className="h-12 w-full flex items-center justify-between rounded-2xl border border-outline-variant/10 bg-surface-container-low px-4 text-sm font-bold text-on-surface outline-none transition-all hover:bg-surface-container focus:border-primary/50 focus:ring-4 focus:ring-primary/5 shadow-sm text-left disabled:cursor-not-allowed cursor-pointer"
+                onKeyDown={event => {
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                        event.preventDefault();
+                        setIsOpen(true);
+                        requestAnimationFrame(() => menuRef.current?.querySelector(event.key === "ArrowUp" ? "button:last-child" : "button")?.focus());
+                    }
+                }}
+                className="h-12 min-w-0 w-full flex items-center justify-between rounded-2xl border border-outline-variant/10 bg-surface-container-low px-4 text-sm font-bold text-on-surface outline-none transition-all hover:bg-surface-container focus:border-primary/50 focus:ring-4 focus:ring-primary/5 shadow-sm text-left disabled:cursor-not-allowed cursor-pointer"
             >
                 <span className="truncate">{displayLabel}</span>
                 <span className={cls("material-symbols-outlined text-lg transition-transform duration-300 text-on-surface-variant/70", isOpen && "rotate-180")}>
@@ -46,8 +93,10 @@ export function Select({ label, value, onChange, options = [], disabled = false,
                 </span>
             </button>
 
-            {isOpen && !disabled && (
-                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-surface-container-high border border-outline-variant/10 rounded-2xl shadow-xl z-50 max-h-60 overflow-y-auto py-2 animate-in fade-in slide-in-from-top-1 duration-150">
+            <Popper open={isOpen && !disabled} anchorEl={() => triggerRef.current} placement="bottom-start" modifiers={menuModifiers} popperOptions={{ strategy: "fixed" }} style={{ zIndex: 1300 }}>
+                <div ref={menuRef} id={menuId} role="listbox" aria-label={label || "Opciones"} onKeyDown={handleKeyDown} onBlur={event => {
+                    if (!menuRef.current?.contains(event.relatedTarget) && !containerRef.current?.contains(event.relatedTarget)) setIsOpen(false);
+                }} className="w-full max-w-[calc(100vw-16px)] max-h-[min(15rem,calc(100dvh-2rem))] overflow-y-auto overscroll-contain bg-surface-container-high border border-outline-variant/20 rounded-2xl shadow-xl py-2">
                     {options.length === 0 ? (
                         <div className="px-4 py-2.5 text-xs font-bold text-on-surface-variant/50 text-center">
                             Sin opciones
@@ -59,6 +108,8 @@ export function Select({ label, value, onChange, options = [], disabled = false,
                                 <button
                                     key={o.value}
                                     type="button"
+                                    role="option"
+                                    aria-selected={isSelected}
                                     onClick={() => handleSelect(o.value)}
                                     className={cls(
                                         "w-full text-left px-4 py-2.5 text-sm font-bold transition-colors flex items-center justify-between cursor-pointer",
@@ -78,7 +129,7 @@ export function Select({ label, value, onChange, options = [], disabled = false,
                         })
                     )}
                 </div>
-            )}
+            </Popper>
         </div>
     );
 }

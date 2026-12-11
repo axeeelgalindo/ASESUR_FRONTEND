@@ -1,3 +1,4 @@
+import MobileNavigation from "./MobileNavigation";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useTheme } from "@/app/ThemeContext";
@@ -14,11 +15,12 @@ const pageTitle = (pathname) => {
     "/usuarios": "Usuarios",
     "/configuracion": "Configuración",
     "/historial": "Historial",
+    "/tickets": "Tickets",
   };
   return map[pathname] || "ASESUR";
 };
 
-export default function TopBar() {
+export default function TopBar({ mobileOpen = false, onToggleMobile, onCloseMobile }) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const title = useMemo(() => pageTitle(pathname), [pathname]);
@@ -29,23 +31,16 @@ export default function TopBar() {
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef(null);
 
-  const fetchNotifications = async () => {
-    try {
-      if (!session) return;
-      const data = await apiGet("/notificaciones/mias");
-      if (Array.isArray(data)) {
-        setNotifications(data);
-      }
-    } catch (err) {
-      console.error("Error fetching notifications:", err);
-    }
-  };
-
-  // Polling cada 30 segundos
+  // Mantener el mismo polling, cancelando actualizaciones tras desmontar.
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
+    if (!session) return;
+    let vigente = true;
+    const cargar = () => apiGet("/notificaciones/mias")
+      .then(data => { if (vigente && Array.isArray(data)) setNotifications(data); })
+      .catch(error => { if (vigente) console.error("Error fetching notifications:", error); });
+    cargar();
+    const interval = setInterval(cargar, 30000);
+    return () => { vigente = false; clearInterval(interval); };
   }, [session]);
 
   const unreadCount = useMemo(() => {
@@ -84,13 +79,15 @@ export default function TopBar() {
   }, []);
 
   return (
-    <header className="flex justify-between items-center w-full px-8 py-6 bg-surface/60 backdrop-blur-sm sticky top-0 z-40 border-b border-outline-variant/10">
-      <div className="flex items-center gap-4">
-        <h2 className="font-headline text-2xl font-extrabold tracking-tight text-on-surface">{title.toUpperCase()}</h2>
+    <>
+    <header className="relative z-50 flex h-16 lg:h-auto justify-between items-center gap-2 w-full min-w-0 px-3 sm:px-5 lg:px-8 py-3 lg:py-6 bg-surface/95 border-b border-outline-variant/20">
+      <div className="flex min-w-0 items-center gap-2 lg:gap-4">
+        <button id="mobile-navigation-toggle" type="button" onClick={onToggleMobile} aria-expanded={mobileOpen} aria-controls="mobile-navigation" aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-surface-container lg:hidden"><span className="material-symbols-outlined" aria-hidden="true">{mobileOpen ? "close" : "menu"}</span></button>
+        <h2 className="min-w-0 truncate font-headline text-sm sm:text-lg lg:text-2xl font-extrabold tracking-tight text-on-surface">{title.toUpperCase()}</h2>
       </div>
 
-      <div className="flex items-center gap-6">
-        <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 lg:gap-6">
+        <div className="flex items-center gap-1 sm:gap-3">
           {/* Campana de Notificaciones */}
           <div className="relative" ref={dropdownRef}>
             <button
@@ -102,6 +99,7 @@ export default function TopBar() {
                 }
               }}
               title="Notificaciones"
+              aria-label="Notificaciones" aria-expanded={showDropdown}
               className={`p-2 rounded-full transition-all duration-300 relative ${showDropdown ? 'bg-primary/10 text-primary shadow-lg ring-1 ring-primary/20' : 'hover:bg-surface-container-highest text-primary'}`}
             >
               <span className="material-symbols-outlined text-[24px]">notifications</span>
@@ -114,8 +112,8 @@ export default function TopBar() {
 
             {/* Dropdown de Notificaciones */}
             {showDropdown && (
-              <div className="absolute right-0 mt-3 w-80 md:w-96 rounded-2xl bg-surface-container-high border border-outline-variant/20 shadow-2xl backdrop-blur-md overflow-hidden animate-in slide-in-from-top-2 duration-200">
-                <div className="px-5 py-4 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-highest/50">
+              <div className="fixed inset-x-3 top-[4.5rem] lg:absolute lg:inset-x-auto lg:right-0 lg:top-auto lg:mt-3 lg:w-96 rounded-2xl bg-surface-container-high border border-outline-variant/20 shadow-2xl backdrop-blur-md overflow-hidden animate-in slide-in-from-top-2 duration-200">
+                <div className="px-4 py-3 flex-wrap gap-2 border-b border-outline-variant/10 flex justify-between items-center bg-surface-container-highest/50">
                   <h3 className="font-headline font-bold text-on-surface">Notificaciones</h3>
                   {unreadCount > 0 && (
                     <button
@@ -127,7 +125,7 @@ export default function TopBar() {
                   )}
                 </div>
 
-                <div className="max-h-[400px] overflow-y-auto">
+                <div className="max-h-[min(400px,65dvh)] overflow-y-auto overscroll-contain">
                   {notifications.length === 0 ? (
                     <div className="p-8 text-center">
                       <span className="material-symbols-outlined text-4xl text-outline/30 mb-2">notifications_off</span>
@@ -193,5 +191,7 @@ export default function TopBar() {
         </div>
       </div>
     </header>
+    {mobileOpen && <MobileNavigation onClose={onCloseMobile} />}
+    </>
   );
 }

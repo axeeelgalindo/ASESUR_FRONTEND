@@ -62,6 +62,11 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+    --scrollbar-track: #f1f5f9;
+    --scrollbar-thumb: #94a3b8;
+    --scrollbar-thumb-hover: #64748b;
+    --scrollbar-thumb-active: #006492;
     --on-secondary: #ffffff;
     --surface: #f8fafc;
     --surface-container-high: #e2e8f0;
@@ -112,6 +117,11 @@
   }
 
   .dark {
+    color-scheme: dark;
+    --scrollbar-track: #0d1c32;
+    --scrollbar-thumb: #526480;
+    --scrollbar-thumb-hover: #7e91b0;
+    --scrollbar-thumb-active: #b9c7e4;
     --on-secondary: #3f2e00;
     --surface: #041329;
     --surface-container-high: #1c2a41;
@@ -169,6 +179,67 @@
 
   body {
     margin: 0;
+  }
+
+  /* Página y contenedores internos: paneles, menús, modales y tablas. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Chromium y Safari: acabado redondeado y estados de interacción. */
+  @supports selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+      background: var(--scrollbar-track);
+    }
+
+    *::-webkit-scrollbar-thumb {
+      min-height: 32px;
+      min-width: 32px;
+      border: 2px solid var(--scrollbar-track);
+      border-radius: 999px;
+      background: var(--scrollbar-thumb);
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+
+    *::-webkit-scrollbar-thumb:active {
+      background-color: var(--scrollbar-thumb-active);
+    }
+
+    *::-webkit-scrollbar-button {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    * {
+      scrollbar-color: auto;
+    }
+
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+      background: Canvas;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: CanvasText;
+      border-color: Canvas;
+    }
   }
 }
 

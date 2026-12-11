@@ -32,7 +32,7 @@ export default function MiCasoTracker() {
     return (
         <div className="min-h-screen bg-surface text-on-surface font-body selection:bg-secondary-container selection:text-on-secondary-container">
             {/* Navbar Minimalista */}
-            <nav className="w-full bg-surface-container-lowest border-b border-outline-variant/10 px-8 py-4 flex justify-between items-center mx-auto">
+            <nav className="w-full bg-surface-container-lowest border-b border-outline-variant/10 px-4 sm:px-8 py-4 flex justify-between items-center mx-auto">
                 <div className="text-xl font-extrabold tracking-tighter text-primary font-headline">
                     ASESUR
                 </div>
@@ -41,7 +41,7 @@ export default function MiCasoTracker() {
                 </Link>
             </nav>
 
-            <main className="max-w-4xl mx-auto py-12 px-6">
+            <main className="max-w-4xl mx-auto py-12 px-4 sm:px-6">
                 <div className="mb-8">
                     <div className="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container text-xs font-bold uppercase tracking-tighter mb-4">
                         <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
@@ -56,23 +56,23 @@ export default function MiCasoTracker() {
                         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
                     </div>
                 ) : error ? (
-                    <div className="bg-error-container text-on-error-container p-6 rounded-2xl flex flex-col items-center justify-center text-center gap-4">
+                    <div className="bg-error-container text-on-error-container p-4 sm:p-6 rounded-2xl flex flex-col items-center justify-center text-center gap-4">
                         <span className="material-symbols-outlined text-5xl">search_off</span>
                         <div>
                             <h3 className="font-bold text-xl mb-1">Sin resultados</h3>
                             <p>{error}</p>
                         </div>
-                        <Link href="/login" className="mt-4 bg-surface text-on-surface px-6 py-2 rounded-lg font-bold shadow-sm hover:brightness-95">
+                        <Link href="/login" className="mt-4 bg-surface text-on-surface px-4 sm:px-6 py-2 rounded-lg font-bold shadow-sm hover:brightness-95">
                             Intentar con otro RUT
                         </Link>
                     </div>
                 ) : (
                     <div className="space-y-6">
                         {casos.map((caso) => (
-                            <div key={caso.id} className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                            <div key={caso.id} className="bg-surface-container-low border border-outline-variant/20 rounded-2xl p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
                                 <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6 pb-6 border-b border-outline-variant/10">
                                     <div>
-                                        <div className="flex items-center gap-3 mb-2">
+                                        <div className="flex max-sm:flex-wrap items-center gap-3 mb-2">
                                             <span className="bg-primary-container text-on-primary-container text-xs font-bold px-3 py-1 rounded-full">
                                                 Folio: SIN-{String(caso.folio).padStart(6, '0')}
                                             </span>
@@ -104,9 +104,9 @@ export default function MiCasoTracker() {
                                 </div>
 
                                 {/* Progress / Step indicator */}
-                                <div className="overflow-x-auto pb-4">
+                                <div className="overflow-visible pb-4">
                                     <h4 className="text-xs text-outline font-semibold uppercase tracking-widest mb-4">Progreso del Caso</h4>
-                                    <div className="flex items-start min-w-[700px] justify-between px-4">
+                                    <div className="flex flex-col items-start gap-3 md:flex-row md:gap-0 md:justify-between px-0 md:px-4">
                                         <StepIndicator 
                                             active={true} 
                                             completed={["PRE_SINIESTRO", "SINIESTRO", "CERRADO"].includes(caso.etapa)} 
@@ -174,8 +174,8 @@ export default function MiCasoTracker() {
 
 function StepIndicator({ active, completed, label, icon }) {
     return (
-        <div className="flex flex-col items-center gap-2 relative z-10 w-24 md:w-32">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors ${completed ? 'bg-primary border-primary text-on-primary' : active ? 'bg-surface border-primary text-primary' : 'bg-surface border-outline-variant text-outline-variant'}`}>
+        <div className="flex flex-row md:flex-col items-center gap-3 md:gap-2 relative z-10 w-full md:w-32">
+            <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center border-2 transition-colors ${completed ? 'bg-primary border-primary text-on-primary' : active ? 'bg-surface border-primary text-primary' : 'bg-surface border-outline-variant text-outline-variant'}`}>
                 <span className="material-symbols-outlined text-[20px]">{completed ? 'check' : icon}</span>
             </div>
             <span className={`text-[10px] font-bold uppercase tracking-widest text-center ${active || completed ? 'text-on-surface' : 'text-outline-variant'}`}>{label}</span>
@@ -185,7 +185,7 @@ function StepIndicator({ active, completed, label, icon }) {
 
 function StepConnector({ active }) {
     return (
-        <div className="flex-1 h-1 bg-outline-variant/30 -mx-4 md:-mx-8 relative top-[-10px] rounded-full overflow-hidden">
+        <div className="ml-[19px] h-6 w-0.5 shrink-0 md:ml-0 md:flex-1 md:h-1 md:w-auto bg-outline-variant/30 md:-mx-8 relative md:top-[-10px] rounded-full overflow-hidden">
             <div className={`h-full bg-primary transition-all duration-500 w-full ${active ? 'origin-left scale-x-100' : 'origin-left scale-x-0'}`}></div>
         </div>
     );

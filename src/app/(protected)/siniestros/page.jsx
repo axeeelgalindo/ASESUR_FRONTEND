@@ -1,6 +1,7 @@
 "use client";
 
 // src/app/(protected)/siniestros/page.jsx
+import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import api, { apiGet, fileUrl } from "@/lib/api";
@@ -135,7 +136,7 @@ export default function SiniestrosPage() {
 
   useEffect(() => {
     setPagina(1);
-  }, [stageTab, tipoFilter, estadoFilter, origenFilter, flagFilter, asesorFilter, filterOrden]);
+  }, [query, stageTab, tipoFilter, estadoFilter, origenFilter, flagFilter, asesorFilter, filterOrden]);
 
   // Sync from URL
   useEffect(() => {
@@ -192,7 +193,7 @@ export default function SiniestrosPage() {
   const filtered = casos;
 
   return (
-    <div className="min-h-screen bg-surface px-6 pb-20 pt-8 text-on-surface transition-colors duration-500 md:px-10 font-sans">
+    <div className="min-h-screen bg-surface px-4 sm:px-6 pb-20 pt-8 text-on-surface transition-colors duration-500 md:px-10 font-sans">
       {/* Header Area */}
       <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-4">
@@ -241,7 +242,7 @@ export default function SiniestrosPage() {
 
         {/* Filters Bar */}
         <section>
-          <div className="bg-surface-container-low rounded-[2rem] border border-outline-variant/10 p-6 md:p-8 shadow-sm backdrop-blur-xl">
+          <div className="bg-surface-container-low rounded-[2rem] border border-outline-variant/10 p-4 sm:p-6 md:p-8 shadow-sm backdrop-blur-xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 items-end">
               {/* Row 1, Col 1-2: Search */}
               <div className="sm:col-span-2">
@@ -249,7 +250,7 @@ export default function SiniestrosPage() {
                   label="Búsqueda Inteligente"
                   value={query}
                   onChange={setQuery}
-                  placeholder="Compañía, cliente, RUT, folio..."
+                  placeholder="Nº siniestro, cliente, dirección"
                 />
               </div>
 
@@ -354,7 +355,7 @@ export default function SiniestrosPage() {
 
       <div className="mt-8">
         {flagFilter !== "ALL" && (
-          <div className="mb-6 flex items-center gap-3 bg-primary/10 text-primary border border-primary/20 rounded-2xl px-5 py-3 text-xs font-bold animate-fadeIn">
+          <div className="mb-6 flex max-sm:flex-wrap items-center gap-3 bg-primary/10 text-primary border border-primary/20 rounded-2xl px-5 py-3 text-xs font-bold animate-fadeIn">
             <span className="material-symbols-outlined">filter_alt</span>
             <span>
               Filtrando por: Impugnaciones Activas
@@ -393,8 +394,8 @@ export default function SiniestrosPage() {
                       c.esCasoAsesur ? "border-l-4 border-l-primary bg-primary/[0.02]" : "border-l-4 border-l-amber-500 bg-amber-500/[0.02]"
                     )}
                   >
-                    <div className="space-y-1 w-full flex-1">
-                      <div className="flex items-center justify-between gap-3">
+                    <div className="space-y-1 w-full flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-3 gap-3">
                         <span className="text-sm font-black tracking-tight text-on-surface">SIN-{String(c.folio).padStart(6, "0")}</span>
                         <Pill tone="purple" className="truncate max-w-[120px] text-[10px]">{TipoCasoLabel[c.tipo] || c.tipo}</Pill>
                       </div>
@@ -426,17 +427,17 @@ export default function SiniestrosPage() {
               </div>
             ) : (
               <div className="overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
+                <div className="overflow-visible">
+                  <ResponsiveTable className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-outline-variant/30 bg-surface-container-low">
-                        <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Folio</th>
-                        <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cliente</th>
-                        <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Tipo / Compañía</th>
-                        <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Estado / N° Siniestro</th>
-                        <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ubicación</th>
-                        <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Autorizado</th>
-                        <th className="px-6 py-4"></th>
+                        <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Folio</th>
+                        <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cliente</th>
+                        <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Tipo / Compañía</th>
+                        <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Estado / N° Siniestro</th>
+                        <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ubicación</th>
+                        <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Autorizado</th>
+                        <th className="px-4 sm:px-6 py-4"></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-outline-variant/30">
@@ -456,20 +457,20 @@ export default function SiniestrosPage() {
                               c.esCasoAsesur ? "border-l-4 border-l-primary bg-primary/[0.01]" : "border-l-4 border-l-amber-500 bg-amber-500/[0.01]"
                             )}
                           >
-                            <td className="px-6 py-4">
+                            <td className="px-4 sm:px-6 py-4">
                               <div className="text-sm font-black text-on-surface">SIN-{String(c.folio).padStart(6, "0")}</div>
                             </td>
-                            <td className="px-6 py-4">
+                            <td className="px-4 sm:px-6 py-4">
                               <div className="text-sm font-bold text-on-surface">{c.nombreCliente}</div>
                               <div className="text-[10px] font-bold text-on-surface-variant/60">{c.rutCliente}</div>
                             </td>
-                            <td className="px-6 py-4">
+                            <td className="px-4 sm:px-6 py-4">
                               <div className="flex flex-col gap-1 items-start">
                                 <Pill tone="purple">{TipoCasoLabel[c.tipo] || c.tipo}</Pill>
                                 <span className="text-xs font-bold text-on-surface-variant">{c.companiaSeguro || "—"}</span>
                               </div>
                             </td>
-                            <td className="px-6 py-4">
+                            <td className="px-4 sm:px-6 py-4">
                               <div className="flex flex-col gap-1 items-start">
                                 <Pill tone={toneEstado}>{EstadoSiniestroLabel[c.estado] || c.estado}</Pill>
                                 <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/40">
@@ -477,17 +478,17 @@ export default function SiniestrosPage() {
                                 </span>
                               </div>
                             </td>
-                            <td className="px-6 py-4">
+                            <td className="px-4 sm:px-6 py-4">
                               <div className="line-clamp-1 text-[11px] font-bold text-on-surface-variant">
                                 {c.direccion}
                                 {c.comuna && `, ${c.comuna}`}
                                 {c.region && ` (${c.region})`}
                               </div>
                             </td>
-                            <td className="px-6 py-4 text-xs font-bold text-on-surface-variant/50">
+                            <td className="px-4 sm:px-6 py-4 text-xs font-bold text-on-surface-variant/50">
                               {fmt(c.autorizacionFecha)}
                             </td>
-                            <td className="px-6 py-4 text-right">
+                            <td className="px-4 sm:px-6 py-4 text-right">
                               <button className="rounded-full p-2 text-on-surface-variant transition group-hover:bg-primary/10 group-hover:text-primary">
                                 <span className="material-symbols-outlined">chevron_right</span>
                               </button>
@@ -496,7 +497,7 @@ export default function SiniestrosPage() {
                         );
                       })}
                     </tbody>
-                  </table>
+                  </ResponsiveTable>
                 </div>
               </div>
             )}

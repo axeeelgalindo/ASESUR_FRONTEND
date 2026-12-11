@@ -2,7 +2,7 @@ import React from "react";
 
 export function Textarea({ label, value, onChange, placeholder, disabled }) {
     return (
-        <label className="group flex flex-col gap-1.5">
+        <label className="group flex min-w-0 flex-col gap-1.5">
             <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70 transition-colors group-focus-within:text-primary">
                 {label}
             </span>

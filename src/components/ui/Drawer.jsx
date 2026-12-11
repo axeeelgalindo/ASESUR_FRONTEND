@@ -20,7 +20,7 @@ export function Drawer({ open, onClose, children, widthClass = "max-w-xl" }) {
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
                 onClick={onClose}
             />
-            <div className={`relative ${widthClass} w-full bg-surface-container h-full shadow-2xl overflow-y-auto animate-in slide-in-from-right duration-300`}>
+            <div className={`relative ${widthClass} w-full bg-surface-container h-dvh max-h-dvh min-w-0 shadow-2xl overflow-y-auto overscroll-contain animate-in slide-in-from-right duration-300`}>
                 {children}
             </div>
         </div>

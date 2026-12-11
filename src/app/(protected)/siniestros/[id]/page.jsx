@@ -1,5 +1,6 @@
 "use client";
 import PhotoSectorComments from "@/components/PhotoSectorComments";
+import ChangeAdvisor from "@/components/ChangeAdvisor";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import { caseRole } from "@/lib/casePermissions";
 
@@ -216,6 +217,7 @@ export default function SiniestroDetailPage() {
     });
     const [editPago, setEditPago] = useState({}); // { id: { ...data } }
     const [confirmPago, setConfirmPago] = useState({}); // { id: { fechaPago: string } | null }
+    const [emailError, setEmailError] = useState("");
     const [emailForm, setEmailForm] = useState({ destinatarios: "", cc: "", asunto: "", mensaje: "", files: [], adjuntosPath: [] });
     const [openEmail, setOpenEmail] = useState(false);
     const [emailGestion, setEmailGestion] = useState(null);
@@ -639,8 +641,9 @@ export default function SiniestroDetailPage() {
     };
 
     const sendEmailManual = async () => {
-        if (!emailForm.destinatarios || !emailForm.asunto) {
-            setError("Debes ingresar el destinatario y el asunto.");
+        setEmailError("");
+        if (!emailForm.destinatarios.trim() || !emailForm.asunto.trim() || !emailForm.mensaje.trim()) {
+            setEmailError("Completa destinatarios, asunto y mensaje.");
             return;
         }
         try {
@@ -663,7 +666,9 @@ export default function SiniestroDetailPage() {
 
             await apiPostForm(`/casos/${id}/enviar-correo-adjuntos`, fd);
 
+            let completionError = false;
             if (emailGestion) {
+              try {
                 const completeFd = new FormData();
                 completeFd.append("tipoDoc", "ENVIO_INFORMACION_LIQUIDADOR");
                 completeFd.append("tituloDoc", emailGestion.titulo || "Despacho antecedentes");
@@ -675,14 +680,15 @@ export default function SiniestroDetailPage() {
                 }
                 await apiPostForm(`/siniestros/${id}/gestiones/${emailGestion.id}/completar`, completeFd);
                 setEmailGestion(null);
+              } catch { completionError = true; setEmailGestion(null); }
             }
 
             setOpenEmail(false);
-            setInfoSaved("Email enviado exitosamente.");
+            setInfoSaved(completionError ? "Correo enviado. No se pudo actualizar la gestión; revisa su estado antes de continuar." : "Correo enviado exitosamente.");
             setEmailForm({ destinatarios: "", cc: "", asunto: "", mensaje: "", files: [], adjuntosPath: [] });
             await reloadSelected();
         } catch (e) {
-            setError("Error enviando correo.");
+            setEmailError(e?.response?.data?.message || "No se pudo enviar el correo. Revisa los adjuntos e inténtalo nuevamente.");
         } finally {
             setBusy(false);
         }
@@ -1313,8 +1319,8 @@ export default function SiniestroDetailPage() {
         <div className="min-h-screen bg-surface px-4 pb-20 pt-6 text-on-surface transition-colors duration-500 md:px-8 relative">
             {/* Global Error Toast */}
             {error && (
-                <div className="fixed top-6 right-6 z-[200] animate-in slide-in-from-right fade-in duration-300">
-                    <div className="flex items-center gap-3 rounded-[20px] border border-error/20 bg-surface p-4 shadow-2xl relative pr-12 min-w-[320px] max-w-[400px]">
+                <div className="fixed top-20 left-3 right-3 sm:top-6 sm:left-auto sm:right-6 z-[200] animate-in slide-in-from-right fade-in duration-300">
+                    <div className="flex max-sm:flex-wrap items-center gap-3 rounded-[20px] border border-error/20 bg-surface p-4 shadow-2xl relative pr-12 min-w-0 w-full sm:min-w-80 max-w-full sm:max-w-[400px]">
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-error/10 text-error">
                             <span className="material-symbols-outlined text-2xl">error</span>
                         </div>
@@ -1330,7 +1336,7 @@ export default function SiniestroDetailPage() {
             )}
 
             {/* Header / Breadcrumb */}
-            <div className="mb-6 flex items-center justify-between">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <button onClick={() => router.push("/siniestros")} className="group flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors">
                     <span className="material-symbols-outlined transition-transform group-hover:-translate-x-1">arrow_back</span>
                     <span className="text-sm font-black uppercase tracking-tighter">Volver al Panel</span>
@@ -1355,8 +1361,8 @@ export default function SiniestroDetailPage() {
                             {isCerradoSelected ? "verified_user" : "pending_actions"}
                         </span>
                     </div>
-                    <div className="flex-1 space-y-1.5">
-                        <div className="flex items-center gap-3">
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                        <div className="flex max-sm:flex-wrap items-center gap-3">
                             <h1 className="text-2xl font-black tracking-tighter text-on-surface">
                                 SIN-{String(selected.folio).padStart(6, "0")}
                             </h1>
@@ -1378,10 +1384,11 @@ export default function SiniestroDetailPage() {
                         <Section
                             title="Información del Siniestro"
                             desc="Resumen de asegurado y liquidación"
+                            rightClassName="w-full xl:w-auto"
                             right={
-                                <div className="flex flex-wrap justify-end gap-3">
+                                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 sm:justify-start xl:justify-end [&>button]:min-w-0 [&>button]:min-h-11 [&>button]:w-full [&>button]:whitespace-normal [&>button]:px-2.5 [&>button]:text-xs [&>button]:leading-snug sm:[&>button]:w-auto sm:[&>button]:min-h-9 sm:[&>button]:px-4">
                                     {canEditInfo && !infoEdit && (
-                                        <Button variant="secondary" onClick={() => setInfoEdit(true)} className="h-9 px-4 text-xs border-primary/20 text-primary hover:bg-primary/5">
+                                        <Button variant="secondary" onClick={() => setInfoEdit(true)} className="col-span-2 h-11 sm:h-9 px-4 text-xs border-primary/20 text-primary hover:bg-primary/5">
                                             <span className="material-symbols-outlined text-base leading-none">edit</span>
                                             Editar Información
                                         </Button>
@@ -1420,7 +1427,7 @@ export default function SiniestroDetailPage() {
                                                     setOpenBudgetModal(true);
                                                 }}
                                                 disabled={!selected?.documentos?.some(d => d.tipo === "PRESUPUESTO_EXCEL")}
-                                                className="h-9 px-4 border-outline-variant/30 text-xs shadow-sm"
+                                                className="col-span-2 h-9 px-4 border-outline-variant/30 text-xs shadow-sm"
                                             >
                                                 <span className="material-symbols-outlined text-base leading-none">analytics</span>
                                                 Presupuesto
@@ -1438,7 +1445,7 @@ export default function SiniestroDetailPage() {
                                                         });
                                                         setOpenDesistir(true);
                                                     }}
-                                                    className="h-9 px-4 text-error hover:bg-error/10 text-xs font-black uppercase tracking-widest"
+                                                    className="col-span-2 mt-1 max-sm:border-error/25 max-sm:bg-error/5 h-9 px-4 text-error hover:bg-error/10 text-xs font-black uppercase tracking-widest"
                                                 >
                                                     <span className="material-symbols-outlined text-base">cancel</span>
                                                     Desistir
@@ -1473,7 +1480,7 @@ export default function SiniestroDetailPage() {
                                         <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5 grid gap-3">
                                             <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Ubicación</span>
                                             <Input label="Dirección" value={infoForm.direccion} onChange={v => setInfoForm(p => ({ ...p, direccion: v }))} />
-                                            <div className="grid grid-cols-2 gap-3">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                 <Select
                                                     label="Región *"
                                                     options={comunasData.regions.map(r => ({ value: r.name, label: r.name }))}
@@ -1519,19 +1526,20 @@ export default function SiniestroDetailPage() {
                                             <div className="grid gap-6 md:grid-cols-3">
                                                 <div>
                                                     <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Asesor Asignado</span>
-                                                    <div className="mt-2 flex items-center gap-3">
+                                                    <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
                                                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                                                             <span className="material-symbols-outlined text-xl">person</span>
                                                         </div>
                                                         <div>
                                                             <div className="text-sm font-black">{selected.asesor?.nombre || "No asignado"}</div>
                                                             <div className="text-[11px] font-medium text-on-surface-variant/60">{selected.asesor?.email || "—"}</div>
+                        <ChangeAdvisor key={selected.id} caso={selected} onChanged={async (caso) => { setSelected(p => ({ ...p, asesorId: caso.asesorId, asesor: caso.asesor })); }} />
                                                         </div>
                                                     </div>
                                                 </div>
                                                 <div>
                                                     <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Inspector</span>
-                                                    <div className="mt-2 flex items-center gap-3">
+                                                    <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
                                                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
                                                             <span className="material-symbols-outlined text-xl">plumbing</span>
                                                         </div>
@@ -1543,7 +1551,7 @@ export default function SiniestroDetailPage() {
                                                 </div>
                                                 <div>
                                                     <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Encargado de Presupuesto</span>
-                                                    <div className="mt-2 flex items-center gap-3">
+                                                    <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
                                                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
                                                             <span className="material-symbols-outlined text-xl">payments</span>
                                                         </div>
@@ -1668,7 +1676,7 @@ export default function SiniestroDetailPage() {
                                                                         setBusy(false);
                                                                     }
                                                                 }}
-                                                                className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-black text-error bg-error/5 hover:bg-error/15 border-t border-outline-variant/10 transition flex items-center justify-between"
+                                                                className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-black text-error bg-error/5 hover:bg-error/15 border-t border-outline-variant/10 transition flex flex-wrap items-center justify-between gap-3"
                                                             >
                                                                 <span>+ Crear abogado "{abogadoSearchEdit.trim()}"</span>
                                                                 <span className="material-symbols-outlined text-sm">add</span>
@@ -1724,7 +1732,7 @@ export default function SiniestroDetailPage() {
                                         </div>
 
                                         {selected.abogadosAsignados && (
-                                            <div className="rounded-xl bg-error/5 p-4 border border-error/10 flex items-center justify-between mt-4">
+                                            <div className="rounded-xl bg-error/5 p-4 border border-error/10 flex flex-wrap items-center justify-between gap-3 mt-4">
                                                 <div className="space-y-1">
                                                     <span className="text-[10px] font-black uppercase tracking-widest text-error">Abogados Asignados (Demanda)</span>
                                                     <div className="text-sm font-black text-on-surface/90">{selected.abogadosAsignados}</div>
@@ -1735,8 +1743,8 @@ export default function SiniestroDetailPage() {
 
                                         {(!["CERRADO", "JUICIO_GANADO", "JUICIO_PERDIDO", "DESISTIMIENTO"].includes(selected.estado)) && (
                                             <div className="border-t border-outline-variant/10 pt-6 space-y-4">
-                                                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/40 ml-3">Acciones de Flujo / Judiciales</span>
-                                                <div className="flex flex-wrap gap-3">
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/70 block">Acciones de Flujo / Judiciales</span>
+                                                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-3 [&>button]:w-full [&>button]:min-h-12 [&>button]:justify-center sm:[&>button]:w-auto sm:[&>button]:min-h-11">
                                                     {selected.estado === "DEMANDA" && (
                                                         <button
                                                             disabled={busy}
@@ -1781,16 +1789,16 @@ export default function SiniestroDetailPage() {
                                     </div>
                                 )}
 
-                                <div className="mt-2 overflow-hidden rounded-2xl border border-outline-variant/10 bg-surface-container-low/30 p-1.5 shadow-inner backdrop-blur-md">
+                                <div className="mt-2 min-w-0">
                                     <Tabs
                                         tab={tab}
                                         setTab={setTab}
                                         items={[
-                                            { key: "antecedentes", label: "Bitácora (Gestiones)" },
-                                            { key: "fotos", label: `Registro Visual (${selected.fotos?.length || 0})` },
-                                            { key: "bitacora", label: `Anotaciones (${selected.bitacora?.length || 0})` },
-                                            { key: "docs", label: `Expediente Documental (${selected.documentos?.length || 0})` },
-                                            { key: "facturacion", label: "Gestión Administrativa" },
+                                            { key: "antecedentes", icon: "list_alt", label: "Bitácora (Gestiones)" },
+                                            { key: "fotos", icon: "photo_library", label: `Registro Visual (${selected.fotos?.length || 0})` },
+                                            { key: "bitacora", icon: "edit_note", label: `Anotaciones (${selected.bitacora?.length || 0})` },
+                                            { key: "docs", icon: "folder_open", label: `Expediente Documental (${selected.documentos?.length || 0})` },
+                                            { key: "facturacion", icon: "account_balance_wallet", label: "Gestión Administrativa" },
                                         ]}
                                     />
                                 </div>
@@ -1889,7 +1897,7 @@ export default function SiniestroDetailPage() {
                                                                 >
                                                                     <div className="flex flex-col gap-6 sm:flex-row sm:items-start justify-between">
                                                                         <div className="space-y-3">
-                                                                            <div className="flex items-center gap-3">
+                                                                            <div className="flex max-sm:flex-wrap items-center gap-3">
                                                                                 <div className={cls(
                                                                                     "flex h-10 w-10 items-center justify-center rounded-2xl shadow-inner",
                                                                                     isDone ? "bg-tertiary/10 text-tertiary" : "bg-primary/5 text-primary"
@@ -1980,7 +1988,7 @@ export default function SiniestroDetailPage() {
                                                                                         e.stopPropagation();
                                                                                         openCompletarGestion(g);
                                                                                     }}
-                                                                                    className="h-11 px-6 text-xs shadow-lg shadow-primary/20"
+                                                                                    className="h-11 px-4 sm:px-6 text-xs shadow-lg shadow-primary/20"
                                                                                 >
                                                                                     Cargar y Finalizar
                                                                                 </Button>
@@ -2013,7 +2021,7 @@ export default function SiniestroDetailPage() {
                                                                             {(userRole === "SUPERADMIN" || userRole === "MASTER" || session?.user?.email === "cdebeer@asesoriasasesur.com") && (
                                                                                 <div
                                                                                     onClick={(e) => e.stopPropagation()}
-                                                                                    className="flex items-center gap-3 bg-surface-container-high/50 p-2 px-4 rounded-2xl border border-outline-variant/10 shadow-sm"
+                                                                                    className="flex max-sm:flex-wrap items-center gap-3 bg-surface-container-high/50 p-2 px-4 rounded-2xl border border-outline-variant/10 shadow-sm"
                                                                                 >
                                                                                     <span className="material-symbols-outlined text-amber-600 text-lg">assignment_ind</span>
                                                                                     <div className="flex flex-col">
@@ -2072,7 +2080,7 @@ export default function SiniestroDetailPage() {
                                                                                         });
                                                                                         setOpenEmail(true);
                                                                                     }}
-                                                                                    className="h-11 px-6 text-xs shadow-lg shadow-primary/20"
+                                                                                    className="h-11 px-4 sm:px-6 text-xs shadow-lg shadow-primary/20"
                                                                                 >
                                                                                     <span className="material-symbols-outlined text-sm">forward_to_inbox</span>
                                                                                     ENVIAR ANTECEDENTES
@@ -2096,7 +2104,7 @@ export default function SiniestroDetailPage() {
                                                                                             gestion: g
                                                                                         });
                                                                                     }}
-                                                                                    className="h-11 px-6 text-xs text-error hover:bg-error/5 hover:text-error border-error/20"
+                                                                                    className="h-11 px-4 sm:px-6 text-xs text-error hover:bg-error/5 hover:text-error border-error/20"
                                                                                 >
                                                                                     <span className="material-symbols-outlined text-sm mr-1">cancel</span>
                                                                                     Rechazar Propuesta
@@ -2110,7 +2118,7 @@ export default function SiniestroDetailPage() {
                                                                                             const lastDoc = rejections[rejections.length - 1];
                                                                                             viewRejection(lastDoc);
                                                                                         }}
-                                                                                        className="h-11 px-6 text-xs text-primary border-primary/20"
+                                                                                        className="h-11 px-4 sm:px-6 text-xs text-primary border-primary/20"
                                                                                     >
                                                                                         <span className="material-symbols-outlined text-sm mr-1">visibility</span>
                                                                                         Ver Correo Rechazo
@@ -2140,7 +2148,7 @@ export default function SiniestroDetailPage() {
                                                                                                 }
                                                                                             }
                                                                                         }}
-                                                                                        className="h-11 px-6 text-xs bg-amber-600 text-white hover:bg-amber-700 shadow-md border-0"
+                                                                                        className="h-11 px-4 sm:px-6 text-xs bg-amber-600 text-white hover:bg-amber-700 shadow-md border-0"
                                                                                     >
                                                                                         <span className="material-symbols-outlined text-sm mr-1">done_all</span>
                                                                                         Finalizar Sin Aceptación
@@ -2159,7 +2167,7 @@ export default function SiniestroDetailPage() {
                                                         <div className="absolute -left-[51px] top-6 h-6 w-6 rounded-full border-4 border-surface shadow-md bg-surface-container-high z-10 flex items-center justify-center">
                                                             <span className="material-symbols-outlined text-[14px] text-on-surface-variant">add</span>
                                                         </div>
-                                                        <div className="rounded-[2.5rem] border-2 border-dashed border-outline-variant/20 bg-surface-container-low/20 p-8 flex flex-col items-center justify-center gap-4 transition hover:border-primary/40 hover:bg-primary/5">
+                                                        <div className="rounded-[2.5rem] border-2 border-dashed border-outline-variant/20 bg-surface-container-low/20 p-4 sm:p-8 flex flex-col items-center justify-center gap-4 transition hover:border-primary/40 hover:bg-primary/5">
                                                             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-container-high text-on-surface-variant">
                                                                 <span className="material-symbols-outlined text-2xl">more_time</span>
                                                             </div>
@@ -2189,7 +2197,7 @@ export default function SiniestroDetailPage() {
 
                             {tab === "bitacora" && (
                                 <Section title="Bitácora de Eventos" desc="Historial de seguimiento">
-                                    <div className="mb-8 rounded-3xl border border-outline-variant/10 bg-surface-container-high/10 p-6">
+                                    <div className="mb-8 rounded-3xl border border-outline-variant/10 bg-surface-container-high/10 p-4 sm:p-6">
                                         <h4 className="mb-4 text-xs font-black uppercase tracking-widest text-primary/60">Registrar Evento</h4>
                                         <div className="grid gap-4 lg:grid-cols-2">
                                             <Input label="Título" value={bitForm.titulo} onChange={(v) => setBitForm((p) => ({ ...p, titulo: v }))} />
@@ -2279,7 +2287,7 @@ export default function SiniestroDetailPage() {
                                                     {editing ? (
                                                         /* ── Modo edición foto ── */
                                                         <div className="space-y-3">
-                                                            <div className="flex items-center gap-3 mb-2">
+                                                            <div className="flex max-sm:flex-wrap items-center gap-3 mb-2">
                                                                 {/* Preview: nueva o actual */}
                                                                 <div className="relative h-20 w-20 rounded-2xl overflow-hidden border-2 border-outline-variant/20 shrink-0">
                                                                     <img
@@ -2358,7 +2366,7 @@ export default function SiniestroDetailPage() {
                                                         /* ── Vista normal foto ── */
                                                         <>
                                                             <img src={fileUrl(f.urlArchivo)} alt={ParteCasaLabel[f.parteCasa] || f.parteCasa} className="aspect-[4/3] w-full object-cover" />
-                                                            <div className="bg-surface-container-highest p-6 flex flex-col justify-end">
+                                                            <div className="bg-surface-container-highest p-4 sm:p-6 flex flex-col justify-end">
                                                                 <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{ParteCasaLabel[f.parteCasa] || f.parteCasa}</p>
                                                                 <p className="mt-2 whitespace-pre-wrap break-words text-sm text-on-surface">{f.titulo || "Sin comentario"}</p>
                                                                 <div className="mt-4 flex items-center gap-2">
@@ -2410,7 +2418,7 @@ export default function SiniestroDetailPage() {
                                     </div>
                                     <div className="grid gap-4">
                                         {selected.documentos?.map(d => (
-                                            <div key={d.id} className="flex items-center gap-6 rounded-[2rem] border border-outline-variant/10 bg-surface-container-lowest/50 p-6 transition-all hover:border-primary/20 hover:shadow-lg">
+                                            <div key={d.id} className="flex items-center gap-6 rounded-[2rem] border border-outline-variant/10 bg-surface-container-lowest/50 p-4 sm:p-6 transition-all hover:border-primary/20 hover:shadow-lg">
                                                 <div className="h-14 w-14 shrink-0 rounded-2xl bg-surface-container-high flex items-center justify-center text-primary shadow-inner">
                                                     <span className="material-symbols-outlined text-3xl">draft</span>
                                                 </div>
@@ -2488,7 +2496,7 @@ export default function SiniestroDetailPage() {
                                                 </div>
                                             )}
 
-                                            <div className="rounded-[3rem] border border-outline-variant/10 bg-surface-container-high/10 p-10">
+                                            <div className="rounded-2xl sm:rounded-[3rem] border border-outline-variant/10 bg-surface-container-high/10 p-4 sm:p-8 lg:p-10">
                                                 <div className="grid gap-8">
                                                     <div className="grid gap-6 sm:grid-cols-2">
                                                         <Input label="Indemnización Total del Siniestro (CLP)" type="number"
@@ -2498,9 +2506,9 @@ export default function SiniestroDetailPage() {
                                                         <Select label="Estado Global de Facturación" value={factForm.estadoFacturacion} onChange={v => setFactForm(p => ({ ...p, estadoFacturacion: v }))} options={Object.keys(EstadoFacturacionLabel).map(k => ({ value: k, label: EstadoFacturacionLabel[k] }))} />
                                                     </div>
                                                     <Textarea label="Notas Administrativas Generales" value={factForm.notasFacturacion} onChange={v => setFactForm(p => ({ ...p, notasFacturacion: v }))} />
-                                                    <div className="flex justify-end gap-3 border-t border-outline-variant/10 pt-8">
+                                                    <div className="grid w-full min-w-0 grid-cols-1 gap-3 border-t border-outline-variant/10 pt-4 sm:pt-8 sm:flex sm:flex-wrap sm:justify-end [&>button]:w-full [&>button]:min-w-0 [&>button]:min-h-12 [&>button]:px-4 [&>button]:whitespace-normal [&>button]:break-normal sm:[&>button]:w-auto">
                                                         <Button variant="secondary" onClick={marcarPagado}>Marcar Todo como Pagado</Button>
-                                                        <Button onClick={saveFacturacion} className="px-12">Guardar Definición General</Button>
+                                                        <Button onClick={saveFacturacion} className="sm:px-8">Guardar Definición General</Button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -2551,7 +2559,7 @@ export default function SiniestroDetailPage() {
                                                             onChange={(v) => setNuevoPago(prev => ({ ...prev, montoHonorarios: v }))}
                                                         />
                                                         <div className="flex flex-col gap-2 justify-center">
-                                                            <label className="flex items-center gap-3 cursor-pointer">
+                                                            <label className="flex max-sm:flex-wrap items-center gap-3 cursor-pointer">
                                                                 <div className={cls(
                                                                     "flex h-6 w-6 items-center justify-center rounded border transition",
                                                                     nuevoPago.estadoFacturacion === 'PAGADO' ? "bg-primary border-primary text-on-primary" : "border-outline-variant text-transparent"
@@ -2613,9 +2621,9 @@ export default function SiniestroDetailPage() {
                                             {/* Listado de Pagos */}
                                             <div className="grid gap-4">
                                                 {selected?.pagos?.length > 0 && (
-                                                    <div className="flex justify-between items-center px-8 py-4 bg-surface-container-low rounded-2xl border border-outline-variant/10">
+                                                    <div className="flex justify-between items-center px-4 sm:px-8 py-4 bg-surface-container-low rounded-2xl border border-outline-variant/10">
                                                         <span className="text-xs font-black uppercase tracking-widest opacity-60">Total Facturado</span>
-                                                        <div className="flex items-center gap-3">
+                                                        <div className="flex max-sm:flex-wrap items-center gap-3">
                                                             <div className="w-48 h-2 bg-outline-variant/20 rounded-full overflow-hidden">
                                                                 <div
                                                                     className={cls("h-full transition-all", (selected?.pagos?.reduce((acc, p) => acc + (p.porcentajeCobro || 0), 0) || 0) > 100 ? "bg-error" : "bg-primary")}
@@ -2659,7 +2667,7 @@ export default function SiniestroDetailPage() {
 
                                                                 {editing ? (
                                                                     /* MODO EDICIÓN */
-                                                                    <div className="flex-1 space-y-6">
+                                                                    <div className="flex-1 min-w-0 space-y-6">
                                                                         <div className="grid gap-6 sm:grid-cols-3">
                                                                             <Input label="% de Cobro" type="number" value={ep.porcentajeCobro}
                                                                                 onChange={v => setEditPago(prev => ({ ...prev, [p.id]: { ...prev[p.id], porcentajeCobro: v, montoHonorarios: String(Math.trunc(Number(factForm.montoIndemnizacion) * (Number(v) / 100))) } }))}
@@ -2713,9 +2721,9 @@ export default function SiniestroDetailPage() {
                                                                     </div>
                                                                 ) : (
                                                                     /* MODO VISTA */
-                                                                    <div className="flex-1 flex flex-col gap-6">
+                                                                    <div className="flex-1 min-w-0 flex flex-col gap-6">
                                                                         <div className="flex items-start gap-6">
-                                                                            <div className="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-6">
+                                                                            <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-5 gap-6">
                                                                                 <div className="flex flex-col">
                                                                                     <span className="text-[10px] font-black uppercase tracking-widest opacity-40">Tramo / %</span>
                                                                                     <span className="text-lg font-black">{p.porcentajeCobro}%</span>
@@ -2798,7 +2806,7 @@ export default function SiniestroDetailPage() {
                                                                         </div>
 
                                                                         {confirmPago[p.id] && (
-                                                                            <div className="flex flex-col gap-4 p-6 rounded-3xl bg-primary/5 border border-primary/20 animate-in fade-in slide-in-from-top-2">
+                                                                            <div className="flex flex-col gap-4 p-4 sm:p-6 rounded-3xl bg-primary/5 border border-primary/20 animate-in fade-in slide-in-from-top-2">
                                                                                 <div className="flex flex-col gap-1">
                                                                                     <span className="text-xs font-black uppercase text-primary">Confirmar Fecha de Pago</span>
                                                                                     <span className="text-[10px] opacity-60">Indica la fecha real en que el cliente realizó este pago para tus registros administrativos.</span>
@@ -3081,7 +3089,7 @@ export default function SiniestroDetailPage() {
                                                                                 setBusy(false);
                                                                             }
                                                                         }}
-                                                                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-black text-error bg-error/5 hover:bg-error/15 border-t border-outline-variant/10 transition flex items-center justify-between"
+                                                                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-black text-error bg-error/5 hover:bg-error/15 border-t border-outline-variant/10 transition flex flex-wrap items-center justify-between gap-3"
                                                                     >
                                                                         <span>+ Crear abogado "{abogadoSearchModal.trim()}"</span>
                                                                         <span className="material-symbols-outlined text-sm">add</span>
@@ -3112,7 +3120,7 @@ export default function SiniestroDetailPage() {
                         <Textarea label="Observaciones Finales" value={completeModal.observaciones} onChange={v => setCompleteModal(p => ({ ...p, observaciones: v }))} />
                         {completeModal.gestion?.tipo === "DESPACHO_ANTECEDENTES_LIQUIDADOR" ? (
                             <div className="space-y-4">
-                                <div className="relative rounded-2xl border-2 border-dashed border-outline-variant/30 p-8 flex flex-col items-center justify-center hover:bg-primary/5 transition-colors cursor-pointer">
+                                <div className="relative rounded-2xl border-2 border-dashed border-outline-variant/30 p-4 sm:p-8 flex flex-col items-center justify-center hover:bg-primary/5 transition-colors cursor-pointer">
                                     <input
                                         type="file"
                                         multiple
@@ -3139,7 +3147,7 @@ export default function SiniestroDetailPage() {
                                         <p className="text-[10px] font-bold tracking-widest uppercase text-on-surface-variant/70">Archivos seleccionados ({completeModal.files.length}):</p>
                                         <div className="max-h-48 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                                             {completeModal.files.map((file, idx) => (
-                                                <div key={idx} className="flex items-center justify-between p-3 bg-surface-container-low border border-outline-variant/10 rounded-xl">
+                                                <div key={idx} className="flex flex-wrap items-center justify-between gap-3 p-3 bg-surface-container-low border border-outline-variant/10 rounded-xl">
                                                     <div className="flex items-center gap-2 min-w-0">
                                                         <span className="material-symbols-outlined text-primary text-lg">description</span>
                                                         <span className="text-xs font-semibold text-on-surface truncate">{file.name}</span>
@@ -3164,7 +3172,7 @@ export default function SiniestroDetailPage() {
                                 )}
                             </div>
                         ) : (
-                            <div className="relative rounded-2xl border-2 border-dashed border-outline-variant/30 p-8 flex flex-col items-center justify-center hover:bg-primary/5 transition-colors cursor-pointer">
+                            <div className="relative rounded-2xl border-2 border-dashed border-outline-variant/30 p-4 sm:p-8 flex flex-col items-center justify-center hover:bg-primary/5 transition-colors cursor-pointer">
                                 <input type="file" onChange={e => setCompleteModal(p => ({ ...p, file: e.target.files[0] }))} className="absolute inset-0 opacity-0 cursor-pointer" />
                                 <span className="material-symbols-outlined text-4xl mb-2 text-primary/40">cloud_upload</span>
                                 <span className="text-xs font-black uppercase tracking-widest">{completeModal.file ? completeModal.file.name : "Subir Archivo de Respaldo"}</span>
@@ -3176,7 +3184,7 @@ export default function SiniestroDetailPage() {
 
             {openWordModal && (
                 <Modal open={openWordModal} onClose={() => setOpenWordModal(false)} title="Generar Documento Word" footer={<Button onClick={downloadWordSiniestro}>Descargar Documento</Button>}>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         {selected.fotos?.map(f => (
                             <label key={f.id} className={cls("aspect-square rounded-2xl border-4 overflow-hidden relative cursor-pointer transition-all", selectedFotosWord.includes(f.id) ? "border-primary shadow-lg shadow-primary/20 scale-95" : "border-outline-variant/20")}>
                                 <input type="checkbox" className="hidden" checked={selectedFotosWord.includes(f.id)} onChange={() => toggleFotoWord(f.id)} />
@@ -3194,7 +3202,7 @@ export default function SiniestroDetailPage() {
                         <Input label="Destinatarios (separados por coma)" value={emailForm.destinatarios} onChange={v => setEmailForm(p => ({ ...p, destinatarios: v }))} />
                         <Input label="Asunto" value={emailForm.asunto} onChange={v => setEmailForm(p => ({ ...p, asunto: v }))} />
                         <Textarea label="Mensaje" value={emailForm.mensaje} onChange={v => setEmailForm(p => ({ ...p, mensaje: v }))} />
-                        <div className="grid grid-cols-4 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             {selected.fotos?.map(f => (
                                 <div key={f.id} onClick={() => toggleFotoWord(f.id)} className={cls("aspect-square rounded-lg border-2 overflow-hidden relative cursor-pointer", selectedFotosWord.includes(f.id) ? "border-primary" : "border-outline-variant/10")}>
                                     <img src={fileUrl(f.urlArchivo)} className="h-full w-full object-cover" />
@@ -3307,7 +3315,7 @@ export default function SiniestroDetailPage() {
                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${juicioResultToast.type === "JUICIO_GANADO" ? "bg-tertiary/10 text-tertiary" : "bg-error/10 text-error"}`}>
                             <span className="material-symbols-outlined">{juicioResultToast.type === "JUICIO_GANADO" ? "emoji_events" : "gavel"}</span>
                         </div>
-                        <div className="flex-1 space-y-1">
+                        <div className="flex-1 min-w-0 space-y-1">
                             <h4 className="text-sm font-black text-on-surface">{juicioResultToast.title}</h4>
                             <p className="text-xs font-medium text-on-surface-variant">{juicioResultToast.detail}</p>
                         </div>
@@ -3376,7 +3384,7 @@ export default function SiniestroDetailPage() {
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-error/10 text-error">
                             <span className="material-symbols-outlined">block</span>
                         </div>
-                        <div className="flex-1 space-y-1">
+                        <div className="flex-1 min-w-0 space-y-1">
                             <h4 className="text-sm font-black text-on-surface">{desistirToast.title}</h4>
                             <p className="text-xs font-medium text-on-surface-variant">{desistirToast.detail}</p>
                         </div>
@@ -3443,7 +3451,7 @@ export default function SiniestroDetailPage() {
                         <div className="mt-2 text-left">
                             <label className="block text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Adjuntar Correo de Respaldo (.eml)</label>
                             {rechazoPropuestaModal.file ? (
-                                <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container border border-outline-variant/15 text-xs font-bold">
+                                <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container border border-outline-variant/15 text-xs font-bold">
                                     <span className="truncate flex items-center gap-2">
                                         <span className="material-symbols-outlined text-primary text-base">mail</span>
                                         {rechazoPropuestaModal.file.name}
@@ -3453,7 +3461,7 @@ export default function SiniestroDetailPage() {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="relative rounded-2xl border-2 border-dashed border-outline-variant/30 p-8 flex flex-col items-center justify-center hover:bg-primary/5 transition-colors cursor-pointer">
+                                <div className="relative rounded-2xl border-2 border-dashed border-outline-variant/30 p-4 sm:p-8 flex flex-col items-center justify-center hover:bg-primary/5 transition-colors cursor-pointer">
                                     <input type="file" accept=".eml" onChange={e => setRechazoPropuestaModal(p => ({ ...p, file: e.target.files?.[0] || null }))} className="absolute inset-0 opacity-0 cursor-pointer" />
                                     <span className="material-symbols-outlined text-4xl mb-2 text-primary/40">mail</span>
                                     <span className="text-xs font-black uppercase tracking-widest text-center">Seleccionar Archivo .eml de Respaldo</span>
@@ -3549,15 +3557,16 @@ export default function SiniestroDetailPage() {
             {openEmail && (
                 <Modal
                     open={openEmail}
-                    onClose={() => setOpenEmail(false)}
+                    onClose={() => { if (!busy) { setOpenEmail(false); setEmailError(""); } }}
                     title="Enviar por Correo"
                     footer={
-                        <Button onClick={sendEmailManual} disabled={busy}>
+                        <Button onClick={sendEmailManual} disabled={busy || !emailForm.destinatarios.trim() || !emailForm.asunto.trim() || !emailForm.mensaje.trim()}>
                             {busy ? "Enviando..." : "Enviar Correo"}
                         </Button>
                     }
                 >
                     <div className="space-y-4">
+                        {emailError && <p role="alert" className="rounded-xl border border-error/20 bg-error/10 p-3 text-sm text-error">{emailError}</p>}
                         <div className="flex flex-wrap gap-2 mb-2">
                             <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mr-2 flex items-center">Agregar rápidos:</span>
                             {selected.emailLiquidador && (
@@ -3604,7 +3613,7 @@ export default function SiniestroDetailPage() {
                                                         : "bg-surface-container-low border-outline-variant/10 hover:bg-surface-container-high text-on-surface"
                                                 )}
                                             >
-                                                <div className="flex items-center gap-3 min-w-0">
+                                                <div className="flex max-sm:flex-wrap items-center gap-3 min-w-0">
                                                     <span className="material-symbols-outlined text-lg shrink-0">
                                                         {isSelected ? "check_box" : "check_box_outline_blank"}
                                                     </span>
@@ -3642,7 +3651,7 @@ export default function SiniestroDetailPage() {
                                                         : "bg-surface-container-low border-outline-variant/10 hover:bg-surface-container-high text-on-surface"
                                                 )}
                                             >
-                                                <div className="flex items-center gap-3 min-w-0">
+                                                <div className="flex max-sm:flex-wrap items-center gap-3 min-w-0">
                                                     <span className="material-symbols-outlined text-lg shrink-0">
                                                         {isSelected ? "check_box" : "check_box_outline_blank"}
                                                     </span>
@@ -3670,13 +3679,22 @@ export default function SiniestroDetailPage() {
                             )}
 
                             <span className="text-xs font-black uppercase tracking-widest text-on-surface-variant mb-2 block">Archivos adicionales desde tu PC</span>
-                            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-outline-variant/30 px-6 py-6 transition cursor-pointer bg-surface-container-lowest hover:border-primary/40 hover:bg-primary/5">
+                            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-outline-variant/30 px-4 sm:px-6 py-6 transition cursor-pointer bg-surface-container-lowest hover:border-primary/40 hover:bg-primary/5">
                                 <input
                                     type="file"
                                     multiple
                                     className="hidden"
+                                    disabled={busy}
                                     onChange={(e) => {
-                                        setEmailForm((p) => ({ ...p, files: e.target.files }));
+                                        const files = [...Array.from(emailForm.files || []), ...Array.from(e.target.files || [])];
+                                        e.target.value = "";
+                                        if (files.length + (emailForm.adjuntosPath?.length || 0) > 20 || files.reduce((total, f) => total + f.size, 0) > 20 * 1024 * 1024) {
+                                            setEmailError("Puedes adjuntar hasta 20 archivos y 20 MB en total por correo.");
+                                            return;
+                                        }
+                                        if (files.some(f => !f.size)) { setEmailError("No puedes adjuntar archivos vacíos."); return; }
+                                        setEmailError("");
+                                        setEmailForm(p => ({ ...p, files }));
                                     }}
                                 />
                                 <span className="material-symbols-outlined text-3xl mb-2 text-primary/40">cloud_upload</span>
@@ -3686,11 +3704,14 @@ export default function SiniestroDetailPage() {
                                         : "Seleccionar archivos locales"}
                                 </span>
                             </label>
+                            <p className="mt-2 text-xs text-on-surface-variant">Hasta 20 adjuntos y 20 MB en total, incluidos los archivos del expediente.</p>
                             {emailForm.files && emailForm.files.length > 0 && (
-                                <div className="mt-2 space-y-1">
+                                <div className="mt-3 space-y-2">
                                     {Array.from(emailForm.files).map((f, i) => (
-                                        <div key={i} className="text-[10px] font-bold text-on-surface-variant flex items-center gap-1">
-                                            <span className="material-symbols-outlined text-[12px]">description</span> {f.name} ({(f.size / 1024).toFixed(1)} KB)
+                                        <div key={i} className="flex items-center gap-3 rounded-xl border border-outline-variant/20 bg-surface-container-low p-3 text-xs text-on-surface">
+                                            <span aria-hidden="true" className="material-symbols-outlined text-xl text-primary">attach_file</span>
+                                            <div className="min-w-0 flex-1"><p className="truncate font-semibold">{f.name}</p><p className="text-on-surface-variant">{(f.size / 1024).toFixed(1)} KB</p></div>
+                                            <button type="button" aria-label={`Quitar ${f.name}`} disabled={busy} onClick={() => { setEmailError(""); setEmailForm(p => ({ ...p, files: Array.from(p.files).filter((_, index) => index !== i) })); }} className="rounded-lg p-1 text-on-surface-variant hover:bg-error/10 hover:text-error disabled:opacity-50"><span aria-hidden="true" className="material-symbols-outlined text-lg">close</span></button>
                                         </div>
                                     ))}
                                 </div>
@@ -3722,7 +3743,7 @@ export default function SiniestroDetailPage() {
                         {/* Documento actual */}
                         <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-low p-4">
                             <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">Documento Actual</span>
-                            <div className="mt-2 flex items-center gap-3">
+                            <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
                                 <span className="material-symbols-outlined text-2xl text-primary/60">description</span>
                                 <div>
                                     <div className="text-sm font-black text-on-surface">
@@ -3735,10 +3756,10 @@ export default function SiniestroDetailPage() {
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 text-on-surface-variant/40">
-                            <div className="flex-1 border-t border-outline-variant/20"></div>
+                        <div className="flex max-sm:flex-wrap items-center gap-3 text-on-surface-variant/40">
+                            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
                             <span className="material-symbols-outlined text-lg">arrow_downward</span>
-                            <div className="flex-1 border-t border-outline-variant/20"></div>
+                            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
                         </div>
 
                         {/* Nuevo título opcional */}
@@ -3754,7 +3775,7 @@ export default function SiniestroDetailPage() {
                             <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70">
                                 Nuevo Archivo <span className="text-error">*</span>
                             </span>
-                            <label className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 transition cursor-pointer ${editDocModal.newFile
+                            <label className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 sm:px-6 py-8 transition cursor-pointer ${editDocModal.newFile
                                 ? "border-amber-500/60 bg-amber-500/5"
                                 : "border-outline-variant/30 bg-surface-container-lowest hover:border-amber-500/40 hover:bg-amber-500/5"
                                 }`}>
@@ -3824,7 +3845,7 @@ export default function SiniestroDetailPage() {
                     />
 
                     <div className="rounded-2xl border border-outline-variant/10 bg-surface-container-low p-4 space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                             <span className="text-xs font-black uppercase tracking-widest text-on-surface-variant">¿Notificar al Liquidador?</span>
                             <Switch
                                 checked={desistirForm.enviarEmail}
@@ -3861,7 +3882,7 @@ export default function SiniestroDetailPage() {
                         <Button
                             onClick={desistir}
                             disabled={busy || !desistirForm.observaciones}
-                            className="bg-error text-on-error hover:bg-error/90 px-8"
+                            className="bg-error text-on-error hover:bg-error/90 px-4 sm:px-8"
                         >
                             {busy ? "Procesando..." : "Confirmar Desistimiento"}
                         </Button>

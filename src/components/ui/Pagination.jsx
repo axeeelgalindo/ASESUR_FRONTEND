@@ -1,51 +1,13 @@
 import React from 'react';
 
 export function Pagination({ current, total, onPageChange }) {
-    if (total <= 1) return null;
-
-    return (
-        <div className="flex items-center justify-center gap-2 mt-8">
-            <button
-                disabled={current === 1}
-                onClick={() => onPageChange(current - 1)}
-                className="p-2 rounded-xl bg-surface-container-high text-on-surface-variant disabled:opacity-30 transition-all hover:bg-primary/10 hover:text-primary hover:shadow-sm active:scale-95"
-            >
-                <span className="material-symbols-outlined">chevron_left</span>
-            </button>
-
-            <div className="flex items-center gap-1">
-                {[...Array(total)].map((_, i) => {
-                    const p = i + 1;
-                    // Ellipsis logic for many pages
-                    if (total > 7) {
-                        if (p !== 1 && p !== total && Math.abs(p - current) > 1) {
-                            if (p === 2 || p === total - 1) return <span key={p} className="px-1 opacity-40 text-xs tracking-tighter">...</span>;
-                            return null;
-                        }
-                    }
-
-                    return (
-                        <button
-                            key={p}
-                            onClick={() => onPageChange(p)}
-                            className={`w-10 h-10 rounded-xl text-sm font-bold transition-all active:scale-95 ${current === p
-                                    ? "bg-primary text-on-primary shadow-lg shadow-primary/20 scale-105"
-                                    : "bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface"
-                                }`}
-                        >
-                            {p}
-                        </button>
-                    );
-                })}
-            </div>
-
-            <button
-                disabled={current === total}
-                onClick={() => onPageChange(current + 1)}
-                className="p-2 rounded-xl bg-surface-container-high text-on-surface-variant disabled:opacity-30 transition-all hover:bg-primary/10 hover:text-primary hover:shadow-sm active:scale-95"
-            >
-                <span className="material-symbols-outlined">chevron_right</span>
-            </button>
-        </div>
-    );
+  if (total <= 1) return null;
+  // Ventana acotada: no crear un array con todas las páginas.
+  const pages = [...new Set([1, current - 1, current, current + 1, total])].filter(p => p >= 1 && p <= total).sort((a, b) => a - b);
+  return <nav aria-label="Paginación" className="mt-8 flex max-w-full flex-wrap items-center justify-center gap-2">
+    <button type="button" aria-label="Página anterior" disabled={current === 1} onClick={() => onPageChange(current - 1)} className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-container-high text-on-surface-variant disabled:opacity-30"><span className="material-symbols-outlined">chevron_left</span></button>
+    <span className="min-w-0 text-xs text-on-surface-variant sm:hidden">Página {current} de {total}</span>
+    <div className="hidden items-center gap-1 sm:flex">{pages.map((p, i) => <React.Fragment key={p}>{i > 0 && p > pages[i - 1] + 1 && <span className="px-1 text-xs" aria-hidden="true">…</span>}<button type="button" aria-label={`Página ${p}`} aria-current={current === p ? 'page' : undefined} onClick={() => onPageChange(p)} className={`min-w-11 h-11 rounded-xl px-2 text-sm font-bold transition-colors motion-reduce:transition-none ${current === p ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest'}`}>{p}</button></React.Fragment>)}</div>
+    <button type="button" aria-label="Página siguiente" disabled={current === total} onClick={() => onPageChange(current + 1)} className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-container-high text-on-surface-variant disabled:opacity-30"><span className="material-symbols-outlined">chevron_right</span></button>
+  </nav>;
 }

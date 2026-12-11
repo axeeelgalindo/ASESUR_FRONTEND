@@ -80,7 +80,7 @@ export default function HistorialPage() {
     return (
         <div className="min-h-screen bg-surface p-4 md:p-8 font-['Manrope']">
             {/* Header */}
-            <div className="mb-8 flex items-center gap-3">
+            <div className="mb-8 flex max-sm:flex-wrap items-center gap-3">
 
                 <span className="material-symbols-outlined text-4xl text-primary">history</span>
 
@@ -90,8 +90,8 @@ export default function HistorialPage() {
             </div>
 
             {/* Filtros */}
-            <div className="bg-surface-container-low border border-surface-container-high rounded-2xl p-6 mb-8 shadow-sm">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="bg-surface-container-low border border-surface-container-high rounded-2xl p-4 sm:p-6 mb-8 shadow-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                     <div className="space-y-2">
                         <label className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/70 ml-1">Entidad</label>
                         <select
@@ -131,7 +131,7 @@ export default function HistorialPage() {
                     <div className="flex items-end">
                         <button
                             onClick={() => setFiltros({ entidad: "", usuarioId: "", desde: "", hasta: "", pagina: 1 })}
-                            className="flex items-center justify-center gap-2 w-full md:w-auto px-6 py-3 rounded-xl text-sm font-bold bg-secondary-container text-on-secondary-container hover:bg-secondary-container/80 transition-colors"
+                            className="flex items-center justify-center gap-2 w-full md:w-auto px-4 sm:px-6 py-3 rounded-xl text-sm font-bold bg-secondary-container text-on-secondary-container hover:bg-secondary-container/80 transition-colors"
                         >
                             <span className="material-symbols-outlined text-lg">filter_alt_off</span>
                             Limpiar
@@ -157,7 +157,7 @@ export default function HistorialPage() {
                 </div>
             ) : (
                 <div className="space-y-4">
-                    <div className="flex items-center justify-between mb-2 px-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-2 px-2">
                         <span className="text-xs font-black text-on-surface-variant/50 uppercase tracking-widest">
                             Mostrando {registros.length} de {meta.total} acciones
                         </span>
@@ -170,7 +170,7 @@ export default function HistorialPage() {
                                     <div className="w-12 h-12 md:w-14 md:h-14 bg-surface-container-highest flex shrink-0 items-center justify-center rounded-xl group-hover:bg-primary/10 transition-colors">
                                         <span className={`material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors text-2xl md:text-3xl`}>{getIcon(reg.entidad)}</span>
                                     </div>
-                                    <div className="flex-1 overflow-hidden">
+                                    <div className="flex-1 min-w-0 overflow-hidden">
                                         <div className="flex flex-wrap items-center gap-3 mb-1">
                                             <h3 className="font-headline text-base md:text-lg font-bold text-on-surface tracking-tight truncate">
                                                 {reg.accion} <span className="text-on-surface-variant/70 font-medium text-sm">en</span> {reg.entidad}
@@ -187,8 +187,8 @@ export default function HistorialPage() {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-between md:justify-end gap-6 md:gap-12 w-full md:w-auto pt-4 md:pt-0 mt-4 md:mt-0 border-t md:border-none border-surface-container-high/50 shrink-0">
-                                    <div className="text-left md:text-right flex-1 md:flex-none">
+                                <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end gap-6 md:gap-12 w-full md:w-auto pt-4 md:pt-0 mt-4 md:mt-0 border-t md:border-none border-surface-container-high/50 shrink-0">
+                                    <div className="text-left md:text-right flex-1 min-w-0 md:flex-none">
                                         <p className="text-[10px] md:text-xs uppercase tracking-widest text-on-surface-variant font-medium mb-1">Responsable</p>
                                         <div className="flex items-center md:justify-end gap-2">
                                             <div className="hidden md:flex w-6 h-6 rounded-full bg-surface-bright items-center justify-center border border-outline-variant/30 text-[10px] font-bold text-secondary">

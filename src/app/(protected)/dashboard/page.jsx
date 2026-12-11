@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -289,7 +290,7 @@ export default function DashboardPage() {
 
   return (
     <main className="w-full">
-      <div className="p-6 max-w-screen-2xl mx-auto">
+      <div className="p-4 sm:p-6 max-w-screen-2xl mx-auto">
         {/* Dashboard Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
           <div>
@@ -298,15 +299,15 @@ export default function DashboardPage() {
               operacionales.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <select
                 value={selectedRegion}
                 onChange={(e) => {
                   setSelectedRegion(e.target.value);
                   setSelectedComuna("");
                 }}
-                className="bg-surface-container-low text-on-surface text-xs font-bold px-4 py-2 rounded-full border border-outline-variant/20 outline-none focus:ring-1 focus:ring-primary min-w-[140px]"
+                className="bg-surface-container-low text-on-surface text-xs font-bold px-4 py-2 rounded-full border border-outline-variant/20 outline-none focus:ring-1 focus:ring-primary min-w-0 w-full sm:w-auto"
               >
                 <option value="">Todas las Regiones</option>
                 {locaciones.map((l) => (
@@ -320,7 +321,7 @@ export default function DashboardPage() {
                 value={selectedComuna}
                 onChange={(e) => setSelectedComuna(e.target.value)}
                 disabled={!selectedRegion}
-                className="bg-surface-container-low text-on-surface text-xs font-bold px-4 py-2 rounded-full border border-outline-variant/20 outline-none focus:ring-1 focus:ring-primary min-w-[140px] disabled:opacity-50"
+                className="bg-surface-container-low text-on-surface text-xs font-bold px-4 py-2 rounded-full border border-outline-variant/20 outline-none focus:ring-1 focus:ring-primary min-w-0 w-full sm:w-auto disabled:opacity-50"
               >
                 <option value="">Todas las Comunas</option>
                 {locaciones
@@ -362,7 +363,7 @@ export default function DashboardPage() {
           {/* Card: Casos Totales */}
           <div 
             onClick={() => navigateTo("/siniestros")}
-            className="bg-surface-container-low rounded-xl p-6 border border-outline-variant/10 hover:border-primary/40 hover:bg-primary/[0.02] cursor-pointer transition-all group"
+            className="bg-surface-container-low rounded-xl p-4 sm:p-6 border border-outline-variant/10 hover:border-primary/40 hover:bg-primary/[0.02] cursor-pointer transition-all group"
           >
             <div className="flex justify-between items-start mb-4">
               <p className="text-on-surface-variant text-[10px] font-bold uppercase tracking-widest">
@@ -385,7 +386,7 @@ export default function DashboardPage() {
           {/* Card: Pendientes Autorización */}
           <div
             onClick={() => navigateTo("/pre-siniestro", { flag: "PEND_AUT" })}
-            className={`bg-surface-container-low rounded-xl p-6 border-2 relative overflow-hidden group cursor-pointer transition-all hover:scale-[1.02] ${totalPendientes
+            className={`bg-surface-container-low rounded-xl p-4 sm:p-6 border-2 relative overflow-hidden group cursor-pointer transition-all hover:scale-[1.02] ${totalPendientes
               ? "border-secondary/40 hover:bg-secondary/[0.02]"
               : "border-outline-variant/10 hover:border-secondary/20"
               }`}
@@ -432,7 +433,7 @@ export default function DashboardPage() {
           {/* Card: Casos en Curso */}
           <div 
             onClick={() => navigateTo("/siniestros", { modo: "ABIERTOS" })}
-            className="bg-surface-container-low rounded-xl p-6 border border-outline-variant/10 hover:border-on-tertiary-container/40 hover:bg-tertiary/[0.02] cursor-pointer transition-all hover:shadow-lg group"
+            className="bg-surface-container-low rounded-xl p-4 sm:p-6 border border-outline-variant/10 hover:border-on-tertiary-container/40 hover:bg-tertiary/[0.02] cursor-pointer transition-all hover:shadow-lg group"
           >
             <div className="flex justify-between items-start mb-4">
               <p className="text-on-surface-variant text-[10px] font-bold uppercase tracking-widest">
@@ -451,7 +452,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Card: Notificaciones */}
-          <div className="bg-surface-container-low rounded-xl p-6 border border-outline-variant/10 hover:border-outline-variant/30 transition-all group">
+          <div className="bg-surface-container-low rounded-xl p-4 sm:p-6 border border-outline-variant/10 hover:border-outline-variant/30 transition-all group">
             <div className="flex justify-between items-start mb-4">
               <p className="text-on-surface-variant text-[10px] font-bold uppercase tracking-widest">
                 Notificaciones
@@ -471,11 +472,11 @@ export default function DashboardPage() {
 
         {/* Resumen por Estados (Requerimiento Usuario) */}
         <div className="mb-12">
-          <h4 className="font-headline font-bold text-xl mb-6 flex items-center gap-3">
+          <h4 className="font-headline font-bold text-xl mb-6 flex max-sm:flex-wrap items-center gap-3">
             <span className="w-1.5 h-6 bg-primary rounded-full"></span>
             Estado del Universo Total
           </h4>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
             {[
               { 
                 label: "Captación", 
@@ -578,7 +579,7 @@ export default function DashboardPage() {
                     {stat.icon}
                   </span>
                 </div>
-                <div className="flex-1 flex flex-col justify-center">
+                <div className="flex-1 min-w-0 flex flex-col justify-center">
                   <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 line-clamp-2 leading-tight min-h-[24px] flex items-center justify-center">
                     {stat.label}
                   </p>
@@ -594,7 +595,7 @@ export default function DashboardPage() {
         {/* Distribution Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
           {/* Distribution by Stage */}
-          <div className="bg-surface-container-low rounded-xl p-8 border border-outline-variant/10 flex flex-col">
+          <div className="bg-surface-container-low rounded-xl p-4 sm:p-8 border border-outline-variant/10 flex flex-col">
             <div className="mb-6">
               <h4 className="font-headline font-bold text-xl mb-1">
                 Distribución por etapa
@@ -603,7 +604,7 @@ export default function DashboardPage() {
                 Distribución de carga operativa por fase del proceso (Horizontal).
               </p>
             </div>
-            <div className="flex-1 min-h-[300px] flex items-center justify-center">
+            <div className="flex-1 min-w-0 min-h-[300px] flex items-center justify-center">
               {loading ? (
                 <div className="animate-pulse w-full h-full bg-surface-container rounded-lg"></div>
               ) : porEtapa.length ? (
@@ -617,7 +618,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Distribution by Status */}
-          <div className="bg-surface-container-low rounded-xl p-8 border border-outline-variant/10 flex flex-col">
+          <div className="bg-surface-container-low rounded-xl p-4 sm:p-8 border border-outline-variant/10 flex flex-col">
             <div className="mb-6">
               <h4 className="font-headline font-bold text-xl mb-1">
                 Distribución por estado
@@ -626,7 +627,7 @@ export default function DashboardPage() {
                 Salud del flujo: revisión, en curso, bloqueados, etc.
               </p>
             </div>
-            <div className="flex-1 min-h-[300px] flex items-center justify-center">
+            <div className="flex-1 min-w-0 min-h-[300px] flex items-center justify-center">
               {loading ? (
                 <div className="animate-pulse w-full h-full bg-surface-container rounded-lg"></div>
               ) : porEstado.length ? (
@@ -644,9 +645,9 @@ export default function DashboardPage() {
         <div className="grid grid-cols-12 gap-8">
           {/* Pendientes de Autorización Table */}
           <div className="col-span-12 lg:col-span-8 bg-surface-container-low rounded-xl border border-outline-variant/10 overflow-hidden">
-            <div className="p-8 border-b border-outline-variant/10 flex justify-between items-center">
+            <div className="p-4 sm:p-8 border-b border-outline-variant/10 flex justify-between items-center">
               <div>
-                <div className="flex items-center gap-3">
+                <div className="flex max-sm:flex-wrap items-center gap-3">
                   <h4 className="font-headline font-bold text-xl">
                     Pendientes de autorización
                   </h4>
@@ -660,21 +661,21 @@ export default function DashboardPage() {
                 </p>
               </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
+            <div className="overflow-visible">
+              <ResponsiveTable className="w-full text-left">
                 <thead>
                   <tr className="bg-surface-container text-[10px] uppercase tracking-widest text-on-surface-variant font-bold border-b border-outline-variant/10">
-                    <th className="px-8 py-4">Folio</th>
-                    <th className="px-8 py-4">Cliente</th>
-                    <th className="px-8 py-4">Etapa</th>
-                    <th className="px-8 py-4">Estado</th>
-                    <th className="px-8 py-4">Creado</th>
+                    <th className="px-4 sm:px-8 py-4">Folio</th>
+                    <th className="px-4 sm:px-8 py-4">Cliente</th>
+                    <th className="px-4 sm:px-8 py-4">Etapa</th>
+                    <th className="px-4 sm:px-8 py-4">Estado</th>
+                    <th className="px-4 sm:px-8 py-4">Creado</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/5">
                   {loading ? (
                     <tr>
-                      <td colSpan="5" className="px-8 py-10 text-center">
+                      <td colSpan="5" className="px-4 sm:px-8 py-10 text-center">
                         <div className="flex justify-center">
                           <div className="w-6 h-6 border-2 border-secondary border-t-transparent rounded-full animate-spin"></div>
                         </div>
@@ -684,7 +685,7 @@ export default function DashboardPage() {
                     <tr>
                       <td
                         colSpan="5"
-                        className="px-8 py-10 text-center text-on-surface-variant italic"
+                        className="px-4 sm:px-8 py-10 text-center text-on-surface-variant italic"
                       >
                         No hay casos pendientes de autorización 🎉
                       </td>
@@ -695,10 +696,10 @@ export default function DashboardPage() {
                         key={item.id}
                         className="hover:bg-surface-container/50 transition-colors group"
                       >
-                        <td className="px-8 py-6 font-bold text-on-surface">
+                        <td className="px-4 sm:px-8 py-6 font-bold text-on-surface">
                           {item.folio || "-"}
                         </td>
-                        <td className="px-8 py-6">
+                        <td className="px-4 sm:px-8 py-6">
                           <div className="font-bold text-on-surface">
                             {item.nombreCliente || "Sin nombre"}
                           </div>
@@ -706,17 +707,17 @@ export default function DashboardPage() {
                             {item.rutCliente || ""}
                           </div>
                         </td>
-                        <td className="px-8 py-6">
+                        <td className="px-4 sm:px-8 py-6">
                           <span className="text-xs font-medium">
                             {titleCase(item.etapa)}
                           </span>
                         </td>
-                        <td className="px-8 py-6">
+                        <td className="px-4 sm:px-8 py-6">
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-secondary/10 text-secondary border border-secondary/20 uppercase tracking-tighter">
                             {titleCase(item.estado)}
                           </span>
                         </td>
-                        <td className="px-8 py-6 text-xs text-on-surface-variant">
+                        <td className="px-4 sm:px-8 py-6 text-xs text-on-surface-variant">
                           {item.creadoEn
                             ? new Date(item.creadoEn).toLocaleDateString(
                               "es-CL"
@@ -727,7 +728,7 @@ export default function DashboardPage() {
                     ))
                   )}
                 </tbody>
-              </table>
+              </ResponsiveTable>
               {!loading && pendientes.length > 10 && (
                 <div className="p-4 text-center border-t border-outline-variant/10">
                   <p className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest">
@@ -740,7 +741,7 @@ export default function DashboardPage() {
 
           {/* Right Column: Top Asesores */}
           <div className="col-span-12 lg:col-span-4 space-y-8">
-            <div className="bg-surface-container-low rounded-xl p-8 border border-outline-variant/10">
+            <div className="bg-surface-container-low rounded-xl p-4 sm:p-8 border border-outline-variant/10">
               <h4 className="font-headline font-bold text-xl mb-1">
                 Top asesores
               </h4>
@@ -750,7 +751,7 @@ export default function DashboardPage() {
               <div className="space-y-6">
                 {loading ? (
                   Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="animate-pulse flex items-center justify-between">
+                    <div key={i} className="animate-pulse flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-full bg-surface-container-highest"></div>
                         <div className="space-y-2">
@@ -774,7 +775,7 @@ export default function DashboardPage() {
                     return (
                       <div
                         key={`${a.id || idx}`}
-                        className="flex items-center justify-between"
+                        className="flex flex-wrap items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface font-bold text-xs border border-outline-variant/20">

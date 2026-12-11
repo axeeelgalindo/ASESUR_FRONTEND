@@ -1,7 +1,9 @@
 "use client";
+import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { caseRole } from "@/lib/casePermissions";
 import { formatCalendarDate } from "@/lib/calendarDate.mjs";
 import { photoSectorLabel } from "@/lib/casePhotos.mjs";
+import ChangeAdvisor from "@/components/ChangeAdvisor";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import CasePhotos from "@/components/CasePhotos";
 
@@ -333,7 +335,7 @@ export default function PreSiniestroPage() {
 
   useEffect(() => {
     setPagina(1);
-  }, [tipoFilter, estadoFilter, flagFilter, origenFilter, filterOrden]);
+  }, [query, tipoFilter, estadoFilter, flagFilter, origenFilter, filterOrden]);
 
   // Cargar lista de asesores disponibles para el selector
   useEffect(() => {
@@ -965,7 +967,7 @@ export default function PreSiniestroPage() {
   }, [checklist]);
 
   return (
-    <div className="min-h-screen bg-surface px-6 py-10 lg:px-12 font-sans">
+    <div className="min-h-screen bg-surface px-4 sm:px-6 py-10 lg:px-12 font-sans">
       {/* Header Area */}
       <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-4">
@@ -1008,7 +1010,7 @@ export default function PreSiniestroPage() {
         {/* Success / Info toasts */}
         {createdCasoSuccess && (
           <div className="mb-6 flex flex-col gap-2 rounded-2xl border border-green-500/20 bg-green-500/10 p-4 animate-in fade-in slide-in-from-top-2">
-            <div className="flex items-center gap-3 text-green-700 dark:text-green-400 font-bold text-sm">
+            <div className="flex max-sm:flex-wrap items-center gap-3 text-green-700 dark:text-green-400 font-bold text-sm">
               <span className="material-symbols-outlined text-green-600 text-lg">check_circle</span>
               <span>¡Pre-Siniestro creado con éxito! (Folio {createdCasoSuccess.folio || createdCasoSuccess.data?.folio})</span>
             </div>
@@ -1026,7 +1028,7 @@ export default function PreSiniestroPage() {
 
         {successToast && (
           <div className="mb-6 flex flex-col gap-2 rounded-2xl border border-green-500/20 bg-green-500/10 p-4 animate-in fade-in slide-in-from-top-2">
-            <div className="flex items-center gap-3 text-green-700 dark:text-green-400 font-bold text-sm">
+            <div className="flex max-sm:flex-wrap items-center gap-3 text-green-700 dark:text-green-400 font-bold text-sm">
               <span className="material-symbols-outlined text-green-600 text-lg">check_circle</span>
               <span>{successToast.message}</span>
             </div>
@@ -1041,7 +1043,7 @@ export default function PreSiniestroPage() {
 
         {/* Filters Bar */}
         <section className="mb-8">
-          <div className="bg-surface-container-low rounded-[2rem] border border-outline-variant/10 p-6 md:p-8 shadow-sm backdrop-blur-xl">
+          <div className="bg-surface-container-low rounded-[2rem] border border-outline-variant/10 p-4 sm:p-6 md:p-8 shadow-sm backdrop-blur-xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 items-end">
               {/* Row 1, Col 1-2: Search */}
               <div className="sm:col-span-2 relative">
@@ -1050,7 +1052,7 @@ export default function PreSiniestroPage() {
                   <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/60 font-light">search</span>
                   <input
                     type="text"
-                    placeholder="Buscar por folio, cliente, RUT, dirección..."
+                    placeholder="Nº siniestro, cliente, dirección"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     className="w-full bg-surface-container focus:bg-surface-container-high border border-outline-variant/10 focus:border-primary/40 focus:ring-4 focus:ring-primary/5 rounded-2xl pl-12 pr-4 h-12 text-on-surface placeholder:text-on-surface-variant/40 transition-all outline-none text-sm font-medium"
@@ -1189,8 +1191,8 @@ export default function PreSiniestroPage() {
                   )}
                 >
                   {/* Card Header */}
-                  <div className="p-6 pb-4">
-                    <div className="mb-4 flex items-center justify-between">
+                  <div className="p-4 sm:p-6 pb-4">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-on-primary">
                         <span className="material-symbols-outlined">description</span>
                       </div>
@@ -1216,7 +1218,7 @@ export default function PreSiniestroPage() {
                   <div className="mx-6 border-t border-outline-variant/30"></div>
 
                   {/* Card Body */}
-                  <div className="flex-1 p-6 pt-4">
+                  <div className="flex-1 min-w-0 p-4 sm:p-6 pt-4">
                     <div className="space-y-3">
                       <div className="flex items-start gap-3">
                         <span className="material-symbols-outlined text-lg text-primary">location_on</span>
@@ -1228,7 +1230,7 @@ export default function PreSiniestroPage() {
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex max-sm:flex-wrap items-center gap-3">
                         <span className="material-symbols-outlined text-lg text-primary">person</span>
                         <div className="text-xs font-bold text-on-surface-variant">
                           <span>Asesor: </span>
@@ -1236,7 +1238,7 @@ export default function PreSiniestroPage() {
                         </div>
                       </div>
                       {c.vbPreFecha && c.etapa !== "SINIESTRO" && (
-                        <div className="flex items-center gap-3">
+                        <div className="flex max-sm:flex-wrap items-center gap-3">
                           <span className="material-symbols-outlined text-lg text-secondary animate-pulse">timer</span>
                           <div className="text-xs font-bold text-secondary">
                             {Math.floor((new Date() - new Date(c.vbPreFecha)) / (1000 * 60 * 60 * 24))} días en Pre-Siniestro
@@ -1247,7 +1249,7 @@ export default function PreSiniestroPage() {
                   </div>
 
                   {/* Card Footer */}
-                  <div className="w-full bg-surface-container-high/30 px-6 py-4 transition group-hover:bg-primary/5">
+                  <div className="w-full bg-surface-container-high/30 px-4 sm:px-6 py-4 transition group-hover:bg-primary/5">
                     <div className="flex w-full items-center justify-between">
                       <div className="text-[10px] font-bold text-on-surface-variant/50">
                         {fmt(c.creadoEn)}
@@ -1265,17 +1267,17 @@ export default function PreSiniestroPage() {
         ) : (
           /* List View */
           <div className="overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <div className="overflow-visible">
+              <ResponsiveTable className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant/30 bg-surface-container-low">
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Folio</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cliente</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Tipo / Estado</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Asesor</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ubicación</th>
-                    <th className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Creado</th>
-                    <th className="px-6 py-4"></th>
+                    <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Folio</th>
+                    <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Cliente</th>
+                    <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Tipo / Estado</th>
+                    <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Asesor</th>
+                    <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ubicación</th>
+                    <th className="px-4 sm:px-6 py-4 text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Creado</th>
+                    <th className="px-4 sm:px-6 py-4"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/30">
@@ -1297,32 +1299,32 @@ export default function PreSiniestroPage() {
                           c.esCasoAsesur ? "border-l-4 border-l-primary bg-primary/[0.01]" : "border-l-4 border-l-amber-500 bg-amber-500/[0.01]"
                         )}
                       >
-                        <td className="px-6 py-4">
+                        <td className="px-4 sm:px-6 py-4">
                           <div className="text-sm font-black text-on-surface">SIN-{String(c.folio).padStart(6, "0")}</div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 sm:px-6 py-4">
                           <div className="text-sm font-bold text-on-surface">{c.nombreCliente}</div>
                           <div className="text-[10px] font-bold text-on-surface-variant/60">{c.rutCliente}</div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 sm:px-6 py-4">
                           <div className="flex flex-wrap gap-1">
                             <Pill tone="purple">{TipoCasoLabel[c.tipo] || c.tipo}</Pill>
                             <Pill tone={toneEstado}>{EstadoCasoLabel[c.estado] || c.estado}</Pill>
                             {!c.vbPreFecha && <Pill tone="amber">VB Pend.</Pill>}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-sm font-bold text-on-surface-variant">
+                        <td className="px-4 sm:px-6 py-4 text-sm font-bold text-on-surface-variant">
                           {c.asesor?.nombre || "No asignado"}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 sm:px-6 py-4">
                           <div className="line-clamp-1 text-[11px] font-bold text-on-surface-variant">
                             {c.direccion}
                             {c.comuna && `, ${c.comuna}`}
                             {c.region && ` (${c.region})`}
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-xs font-bold text-on-surface-variant/50">{fmt(c.creadoEn)}</td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="px-4 sm:px-6 py-4 text-xs font-bold text-on-surface-variant/50">{fmt(c.creadoEn)}</td>
+                        <td className="px-4 sm:px-6 py-4 text-right">
                           <button className="rounded-full p-2 text-on-surface-variant transition group-hover:bg-primary/10 group-hover:text-primary">
                             <span className="material-symbols-outlined">chevron_right</span>
                           </button>
@@ -1331,7 +1333,7 @@ export default function PreSiniestroPage() {
                     );
                   })}
                 </tbody>
-              </table>
+              </ResponsiveTable>
             </div>
           </div>
         )}
@@ -1548,7 +1550,7 @@ export default function PreSiniestroPage() {
           {/* Selector de asesor: ASESOR se asigna solo, OPS/MASTER eligen */}
           <div className="md:col-span-2">
             {isAsesor ? (
-              <div className="flex items-center gap-3 rounded-xl bg-primary/5 border border-primary/20 p-3">
+              <div className="flex max-sm:flex-wrap items-center gap-3 rounded-xl bg-primary/5 border border-primary/20 p-3">
                 <span className="material-symbols-outlined text-primary text-lg">person_check</span>
                 <p className="text-sm text-on-surface font-medium">
                   El caso se asignará automáticamente a <span className="font-black text-primary">{session?.user?.name || "usted"}</span>
@@ -1991,7 +1993,7 @@ export default function PreSiniestroPage() {
             Selecciona las fotografías que deseas incluir en el informe final. <span className="font-bold text-primary">(Mínimo 1 requerida)</span>
           </p>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {selected?.fotos?.length > 0 ? (
               selected.fotos.map((f) => {
                 const url = fileUrl(f.urlArchivo);
@@ -2166,20 +2168,21 @@ export default function PreSiniestroPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-low p-5 transition hover:bg-surface-container-high">
                     <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/50">Asesor Asignado</span>
-                    <div className="mt-2 flex items-center gap-3">
+                    <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <span className="material-symbols-outlined text-xl">person</span>
                       </div>
                       <div>
                         <div className="text-sm font-black">{selected.asesor?.nombre || "No asignado"}</div>
                         <div className="text-[11px] font-medium text-on-surface-variant/60">{selected.asesor?.email || "—"}</div>
+                        <ChangeAdvisor key={selected.id} caso={selected} onChanged={async (caso) => { setSelected(p => ({ ...p, asesorId: caso.asesorId, asesor: caso.asesor })); await refresh(); }} />
                       </div>
                     </div>
                   </div>
 
                   <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-low p-5 transition hover:bg-surface-container-high">
                     <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/50">Captado por</span>
-                    <div className="mt-2 flex items-center gap-3">
+                    <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
                         <span className="material-symbols-outlined text-xl">camera</span>
                       </div>
@@ -2196,7 +2199,7 @@ export default function PreSiniestroPage() {
 
                   <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-low p-5 transition hover:bg-surface-container-high">
                     <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/50">Origen del Caso</span>
-                    <div className="mt-2 flex items-center gap-3">
+                    <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
                       <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${selected.esCasoAsesur ? "bg-primary/10 text-primary" : "bg-amber-500/10 text-amber-600"}`}>
                         <span className="material-symbols-outlined text-xl">{selected.esCasoAsesur ? "business" : "person"}</span>
                       </div>
@@ -2283,7 +2286,7 @@ export default function PreSiniestroPage() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button
                   variant="secondary"
-                  className="flex-1 min-w-[180px] hover:cursor-pointer uppercase"
+                  className="flex-1 min-w-0 sm:min-w-[180px] hover:cursor-pointer uppercase"
                   onClick={solicitarOps}
                   disabled={busy || !preReadyForRequestOps || selected?.estado === "PENDIENTE_AUTORIZACION"}
                 >
@@ -2292,7 +2295,7 @@ export default function PreSiniestroPage() {
                 </Button>
                 {isOps && (
                   <Button
-                    className="flex-1 min-w-[180px]"
+                    className="flex-1 min-w-0 sm:min-w-[180px]"
                     onClick={() => {
                       setAuthData({
                         inspectorId: selected.inspectorId || "",
@@ -2355,14 +2358,14 @@ export default function PreSiniestroPage() {
 
             {/* Checklists de Requisitos */}
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-[2.5rem] border border-outline-variant/20 bg-surface-container-low p-8 shadow-sm">
-                <div className="flex items-center justify-between mb-6">
+              <div className="rounded-[2.5rem] border border-outline-variant/20 bg-surface-container-low p-4 sm:p-8 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                   <h6 className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">Visto Bueno Ops</h6>
                   {preReadyForRequestOps ? <Pill tone="green">OK</Pill> : <Pill tone="amber">Pendiente</Pill>}
                 </div>
                 <ul className="space-y-4">
                   {checklist.reqSolicitarOps.map((it) => (
-                    <li key={it.key} className="flex items-center justify-between gap-4">
+                    <li key={it.key} className="flex flex-wrap items-center justify-between gap-3 gap-4">
                       <span className="text-xs font-bold text-on-surface/80">{it.label}</span>
                       <span className={cls("material-symbols-outlined text-lg", it.ok ? "text-tertiary" : "text-on-surface-variant/30")}>
                         {it.ok ? "check_circle" : "radio_button_unchecked"}
@@ -2372,14 +2375,14 @@ export default function PreSiniestroPage() {
                 </ul>
               </div>
 
-              <div className="rounded-[2.5rem] border border-outline-variant/20 bg-surface-container-low p-8 shadow-sm">
-                <div className="flex items-center justify-between mb-6">
+              <div className="rounded-[2.5rem] border border-outline-variant/20 bg-surface-container-low p-4 sm:p-8 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                   <h6 className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">Paso a Siniestro</h6>
                   {opsReadyToAuthorize ? <Pill tone="green">OK</Pill> : <Pill tone="amber">Pendiente</Pill>}
                 </div>
                 <ul className="space-y-4">
                   {checklist.reqAutorizar.map((it) => (
-                    <li key={it.key} className="flex items-center justify-between gap-4">
+                    <li key={it.key} className="flex flex-wrap items-center justify-between gap-3 gap-4">
                       <span className="text-xs font-bold text-on-surface/80">{it.label}</span>
                       <span className={cls("material-symbols-outlined text-lg", it.ok ? "text-tertiary" : "text-on-surface-variant/30")}>
                         {it.ok ? "check_circle" : "radio_button_unchecked"}
@@ -2392,7 +2395,7 @@ export default function PreSiniestroPage() {
 
             {/* Documentos */}
             <Section title="Documentos Adjuntos" desc="Sube los respaldos necesarios para la liquidación">
-              <div className="grid gap-6 rounded-3xl border border-outline-variant/20 bg-surface-container-low p-6">
+              <div className="grid gap-6 rounded-3xl border border-outline-variant/20 bg-surface-container-low p-4 sm:p-6">
                 <div className="grid gap-4 md:grid-cols-2">
                   <Select
                     label="Tipo de Documento"
@@ -2410,7 +2413,7 @@ export default function PreSiniestroPage() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70">Seleccionar Archivo</span>
-                  <div className="relative flex items-center justify-center rounded-2xl border-2 border-dashed border-outline-variant/20 bg-surface-container-lowest px-6 py-10 transition hover:border-primary/30">
+                  <div className="relative flex items-center justify-center rounded-2xl border-2 border-dashed border-outline-variant/20 bg-surface-container-lowest px-4 sm:px-6 py-10 transition hover:border-primary/30">
                     <input
                       key={fileInputKey}
                       type="file"
@@ -2444,7 +2447,7 @@ export default function PreSiniestroPage() {
                   </div>
                 ) : (
                   selectedDocs.map((d) => (
-                    <div key={d.id} className="group flex items-center justify-between rounded-2xl border border-outline-variant/10 bg-surface-container-low p-4 transition hover:bg-surface-container-high">
+                    <div key={d.id} className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/10 bg-surface-container-low p-4 transition hover:bg-surface-container-high">
                       <div className="flex items-center gap-4">
                         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-highest text-primary">
                           <span className="material-symbols-outlined">
@@ -2507,7 +2510,7 @@ export default function PreSiniestroPage() {
           {/* Documento actual */}
           <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-low p-4">
             <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">Documento Actual</span>
-            <div className="mt-2 flex items-center gap-3">
+            <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
               <span className="material-symbols-outlined text-2xl text-primary/60">description</span>
               <div>
                 <div className="text-sm font-black text-on-surface">
@@ -2520,10 +2523,10 @@ export default function PreSiniestroPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 text-on-surface-variant/40">
-            <div className="flex-1 border-t border-outline-variant/20"></div>
+          <div className="flex max-sm:flex-wrap items-center gap-3 text-on-surface-variant/40">
+            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
             <span className="material-symbols-outlined text-lg">arrow_downward</span>
-            <div className="flex-1 border-t border-outline-variant/20"></div>
+            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
           </div>
 
           {/* Nuevo título (opcional) */}
@@ -2539,7 +2542,7 @@ export default function PreSiniestroPage() {
             <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70">
               Nuevo Archivo <span className="text-error">*</span>
             </span>
-            <label className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 transition cursor-pointer
+            <label className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 sm:px-6 py-8 transition cursor-pointer
               ${editDocModal.newFile
                 ? "border-amber-500/60 bg-amber-500/5"
                 : "border-outline-variant/30 bg-surface-container-lowest hover:border-amber-500/40 hover:bg-amber-500/5"

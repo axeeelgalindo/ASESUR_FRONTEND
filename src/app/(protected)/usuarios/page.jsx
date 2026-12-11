@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { apiGet, apiPost, apiPatch, apiDel } from "@/lib/api";
 import { useSession } from "next-auth/react";
@@ -145,7 +146,7 @@ function Drawer({ open, title, onClose, children }) {
       <div className="absolute inset-0 bg-surface/40 backdrop-blur-sm transition-opacity duration-500 animate-in fade-in" onClick={onClose} />
       <div className="relative h-full w-full max-w-xl border-l border-outline-variant/20 bg-surface-container p-0 shadow-2xl animate-in slide-in-from-right duration-500">
         <div className="flex flex-col h-full">
-          <div className="flex items-center justify-between border-b border-outline-variant/10 px-8 py-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/10 px-4 sm:px-8 py-6">
             <h2 className="text-2xl font-black tracking-tight text-on-surface uppercase">{title}</h2>
             <button
               onClick={onClose}
@@ -154,7 +155,7 @@ function Drawer({ open, title, onClose, children }) {
               <span className="material-symbols-outlined">close</span>
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto px-8 py-2 custom-scrollbar">{children}</div>
+          <div className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-2 custom-scrollbar">{children}</div>
         </div>
       </div>
     </div>
@@ -166,15 +167,15 @@ function Modal({ isOpen, onClose, title, children, footer, maxWidth = "max-w-2xl
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-surface/60 backdrop-blur-md" onClick={onClose} />
-      <div className={cls("relative w-full overflow-hidden rounded-[2.5rem] border border-outline-variant/10 bg-surface-container shadow-2xl transition-all duration-300 animate-in zoom-in-95", maxWidth)}>
-        <div className="flex items-center justify-between border-b border-outline-variant/5 px-8 py-6">
+      <div className={cls("relative w-full max-h-[94dvh] flex flex-col overflow-hidden rounded-[2.5rem] border border-outline-variant/10 bg-surface-container shadow-2xl transition-all duration-300 animate-in zoom-in-95", maxWidth)}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/5 px-4 sm:px-8 py-6">
           <h3 className="text-xl font-black tracking-tight text-on-surface uppercase">{title}</h3>
           <button onClick={onClose} className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-error/10 hover:text-error">
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto p-8">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-3 border-t border-outline-variant/5 bg-on-surface/[0.02] px-8 py-18">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-8">{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-3 border-t border-outline-variant/5 bg-on-surface/[0.02] px-4 sm:px-8 py-4">{footer}</div>}
       </div>
     </div>
   );
@@ -215,6 +216,15 @@ export default function UsuariosPage() {
     }
   }, [fetchUsers, status, session]);
 
+  const filtered = useMemo(() => {
+    return usuarios.filter((u) => {
+      const q = query.toLowerCase();
+      const matchesQuery = u.nombre?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q);
+      const matchesRol = !filterRol || u.rol === filterRol;
+      return matchesQuery && matchesRol;
+    });
+  }, [usuarios, query, filterRol]);
+
   if (status === "loading") {
     return (
       <div className="flex flex-col items-center justify-center py-40 text-on-surface-variant/30">
@@ -234,14 +244,6 @@ export default function UsuariosPage() {
     );
   }
 
-  const filtered = useMemo(() => {
-    return usuarios.filter((u) => {
-      const q = query.toLowerCase();
-      const matchesQuery = u.nombre?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q);
-      const matchesRol = !filterRol || u.rol === filterRol;
-      return matchesQuery && matchesRol;
-    });
-  }, [usuarios, query, filterRol]);
 
   const openUser = async (u) => {
     setBusy(true);
@@ -307,7 +309,7 @@ export default function UsuariosPage() {
   };
 
   return (
-    <main className="mx-auto max-w-[1600px] px-6 py-10 lg:px-12 animate-in fade-in duration-700">
+    <main className="mx-auto max-w-[1600px] px-4 sm:px-6 py-10 lg:px-12 animate-in fade-in duration-700">
       <header className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1">
           <p className="text-on-surface-variant font-medium">Gestión de equipo, roles y visibilidad del sistema.</p>
@@ -319,7 +321,7 @@ export default function UsuariosPage() {
       </header>
 
       {error && (
-        <div className="mb-6 rounded-2xl border border-error/20 bg-error/5 p-4 text-sm font-bold text-error flex items-center gap-3">
+        <div className="mb-6 rounded-2xl border border-error/20 bg-error/5 p-4 text-sm font-bold text-error flex max-sm:flex-wrap items-center gap-3">
           <span className="material-symbols-outlined">report</span>
           {error}
           <button className="ml-auto underline" onClick={() => setError(null)}>Cerrar</button>
@@ -328,19 +330,19 @@ export default function UsuariosPage() {
 
       {/* Stats Quick View */}
       <div className="mb-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10">
+        <div className="bg-surface-container-low rounded-3xl p-4 sm:p-6 border border-outline-variant/10">
           <div className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50 mb-1">Total Usuarios</div>
           <div className="text-3xl font-black text-on-surface">{usuarios.length}</div>
         </div>
-        <div className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10">
+        <div className="bg-surface-container-low rounded-3xl p-4 sm:p-6 border border-outline-variant/10">
           <div className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50 mb-1">Activos</div>
           <div className="text-3xl font-black text-tertiary">{usuarios.filter(u => u.activo).length}</div>
         </div>
       </div>
 
       <section className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-1 flex-wrap items-center gap-3 min-w-[300px]">
-          <div className="relative flex-1 min-w-[240px]">
+        <div className="flex flex-1 flex-wrap items-center gap-3 min-w-0 sm:min-w-[300px]">
+          <div className="relative w-full min-w-0 basis-full sm:w-auto sm:flex-1 sm:basis-auto sm:min-w-[240px]">
             <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/50">search</span>
             <input
               type="text"
@@ -385,7 +387,7 @@ export default function UsuariosPage() {
             <button
               key={u.id}
               onClick={() => openUser(u)}
-              className="group relative flex flex-col overflow-hidden rounded-[2.5rem] border border-outline-variant/10 bg-surface-container-low/40 p-6 text-left transition-all duration-500 hover:-translate-y-1 hover:border-primary/30 hover:bg-surface-container-high/60 hover:shadow-2xl hover:shadow-primary/5 outline-none"
+              className="group relative flex flex-col overflow-hidden rounded-[2.5rem] border border-outline-variant/10 bg-surface-container-low/40 p-4 sm:p-6 text-left transition-all duration-500 hover:-translate-y-1 hover:border-primary/30 hover:bg-surface-container-high/60 hover:shadow-2xl hover:shadow-primary/5 outline-none"
             >
               <div className="mb-6 flex items-start justify-between">
                 <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary text-on-primary text-2xl font-black shadow-lg shadow-primary/20 transition-transform group-hover:scale-105">
@@ -396,7 +398,7 @@ export default function UsuariosPage() {
               <h3 className="text-xl font-black tracking-tight text-on-surface group-hover:text-primary transition-colors line-clamp-1">{u.nombre || "Sin Nombre"}</h3>
               <p className="mt-1 text-sm font-bold text-on-surface-variant/70 line-clamp-1">{u.email}</p>
 
-              <div className="mt-6 pt-6 border-t border-outline-variant/5 flex items-center justify-between">
+              <div className="mt-6 pt-6 border-t border-outline-variant/5 flex flex-wrap items-center justify-between gap-3">
                 <Pill tone={RolTone[u.rol]}>{RolLabel[u.rol] || u.rol}</Pill>
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary opacity-0 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-1">
                   <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -407,19 +409,19 @@ export default function UsuariosPage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-[2.5rem] border border-outline-variant/10 bg-surface-container-low/40 backdrop-blur-md">
-          <table className="w-full text-left">
+          <ResponsiveTable className="w-full text-left">
             <thead>
               <tr className="border-b border-outline-variant/10 text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">
-                <th className="px-8 py-5">Nombre / Email</th>
-                <th className="px-8 py-5">RolUsuario</th>
-                <th className="px-8 py-5">Estado</th>
-                <th className="px-8 py-5 text-right">Acciones</th>
+                <th className="px-4 sm:px-8 py-5">Nombre / Email</th>
+                <th className="px-4 sm:px-8 py-5">RolUsuario</th>
+                <th className="px-4 sm:px-8 py-5">Estado</th>
+                <th className="px-4 sm:px-8 py-5 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/5">
               {filtered.map((u) => (
                 <tr key={u.id} className="group hover:bg-on-surface/[0.02] transition-colors">
-                  <td className="px-8 py-4">
+                  <td className="px-4 sm:px-8 py-4">
                     <div className="flex items-center gap-4">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary uppercase">{u.nombre?.charAt(0) || "?"}</div>
                       <div>
@@ -428,9 +430,9 @@ export default function UsuariosPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-8 py-4"><Pill tone={RolTone[u.rol]}>{RolLabel[u.rol] || u.rol}</Pill></td>
-                  <td className="px-8 py-4"><Pill tone={u.activo ? "green" : "gray"}>{u.activo ? "Activo" : "Inactivo"}</Pill></td>
-                  <td className="px-8 py-4 text-right">
+                  <td className="px-4 sm:px-8 py-4"><Pill tone={RolTone[u.rol]}>{RolLabel[u.rol] || u.rol}</Pill></td>
+                  <td className="px-4 sm:px-8 py-4"><Pill tone={u.activo ? "green" : "gray"}>{u.activo ? "Activo" : "Inactivo"}</Pill></td>
+                  <td className="px-4 sm:px-8 py-4 text-right">
                     <button onClick={() => openUser(u)} className="h-10 w-10 rounded-full hover:bg-on-surface/5 text-on-surface-variant transition-all hover:text-primary">
                       <span className="material-symbols-outlined">edit</span>
                     </button>
@@ -438,7 +440,7 @@ export default function UsuariosPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -446,7 +448,7 @@ export default function UsuariosPage() {
       <Drawer open={openDetail} title="Detalle de Usuario" onClose={() => setOpenDetail(false)}>
         {selected && (
           <div className="space-y-10">
-            <div className="flex items-center gap-6 p-6 rounded-[2rem] bg-surface-container-low border border-outline-variant/10 shadow-sm animate-in fade-in slide-in-from-top-4">
+            <div className="flex items-center gap-6 p-4 sm:p-6 rounded-[2rem] bg-surface-container-low border border-outline-variant/10 shadow-sm animate-in fade-in slide-in-from-top-4">
               <div className="h-20 w-20 flex items-center justify-center bg-primary text-on-primary rounded-[1.5rem] text-4xl font-black shadow-xl shadow-primary/20">
                 {selected.nombre?.charAt(0).toUpperCase() || "?"}
               </div>
@@ -462,7 +464,7 @@ export default function UsuariosPage() {
               <Input label="Nueva contraseña (dejar en blanco para no cambiar)" type="password" placeholder="••••••••" value={selected.password || ""} onChange={v => setSelected({ ...selected, password: v })} />
               <Select label="Rol en el sistema" value={selected.rol} options={RolOptions.filter(o => o.value !== "")} onChange={v => setSelected({ ...selected, rol: v })} />
 
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/10">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/10">
                 <div className="flex flex-col">
                   <span className="text-sm font-black text-on-surface">Estado de cuenta</span>
                   <span className="text-xs font-bold text-on-surface-variant/60">{selected.activo ? "Permitir acceso al sistema" : "Acceso bloqueado"}</span>
@@ -497,7 +499,7 @@ export default function UsuariosPage() {
                   <div className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/60 mb-3">Supervisa a:</div>
                   <div className="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/10 min-h-[60px] flex flex-col gap-2">
                     {selected.supervisaA?.length > 0 ? selected.supervisaA.map(s => (
-                      <div key={s.id} className="flex items-center justify-between text-sm p-2 bg-on-surface/5 rounded-xl border border-outline-variant/5">
+                      <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 text-sm p-2 bg-on-surface/5 rounded-xl border border-outline-variant/5">
                         <span className="font-bold">{s.supervisado?.nombre}</span>
                         <Pill tone={RolTone[s.supervisado?.rol]}>{RolLabel[s.supervisado?.rol] || s.supervisado?.rol}</Pill>
                         <button className="ml-auto text-error hover:scale-110 transition-transform" onClick={async () => {
@@ -513,7 +515,7 @@ export default function UsuariosPage() {
                   {/* Agregar subordinado */}
                   <div className="mt-4 flex gap-2">
                     <select
-                      className="flex-1 h-10 rounded-xl border border-outline-variant/20 bg-surface-container-low px-3 text-xs font-bold text-on-surface outline-none focus:border-primary/50"
+                      className="flex-1 min-w-0 h-10 rounded-xl border border-outline-variant/20 bg-surface-container-low px-3 text-xs font-bold text-on-surface outline-none focus:border-primary/50"
                       onChange={async (e) => {
                         const val = e.target.value;
                         if (!val) return;
@@ -541,7 +543,7 @@ export default function UsuariosPage() {
                   <div className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/60 mb-3">Supervisado por:</div>
                   <div className="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/10 min-h-[60px] flex flex-col gap-2">
                     {selected.supervisadoPor?.length > 0 ? selected.supervisadoPor.map(s => (
-                      <div key={s.id} className="flex items-center justify-between text-sm p-2 gap-3 bg-on-surface/5 rounded-xl border border-outline-variant/5">
+                      <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 text-sm p-2 gap-3 bg-on-surface/5 rounded-xl border border-outline-variant/5">
                         <span className="font-bold">{s.supervisor?.nombre}</span>
                         <Pill tone={RolTone[s.supervisor?.rol]}>{RolLabel[s.supervisor?.rol] || s.supervisor?.rol}</Pill>
                         <button className="ml-auto text-error hover:scale-110 transition-transform" onClick={async () => {
@@ -557,7 +559,7 @@ export default function UsuariosPage() {
                   {/* Agregar supervisor */}
                   <div className="mt-4 flex gap-2 ">
                     <select
-                      className="flex-1 h-10 rounded-xl border border-outline-variant/20 bg-surface-container-low px-3 text-xs font-bold text-on-surface outline-none focus:border-primary/50"
+                      className="flex-1 min-w-0 h-10 rounded-xl border border-outline-variant/20 bg-surface-container-low px-3 text-xs font-bold text-on-surface outline-none focus:border-primary/50"
                       onChange={async (e) => {
                         const val = e.target.value;
                         if (!val) return;

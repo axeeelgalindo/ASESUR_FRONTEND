@@ -13,14 +13,14 @@ function Modal({ isOpen, onClose, title, children, footer }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface/80 backdrop-blur-sm animate-in fade-in duration-300">
       <div className="w-full max-w-lg rounded-[2.5rem] border border-outline-variant/10 bg-surface-container shadow-2xl animate-in zoom-in-95 duration-300">
-        <div className="flex items-center justify-between border-b border-outline-variant/5 px-8 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/5 px-4 sm:px-8 py-6">
           <h3 className="text-xl font-black text-on-surface uppercase tracking-tight">{title}</h3>
           <button onClick={onClose} className="h-10 w-10 rounded-full hover:bg-on-surface/5 transition-colors">
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>
-        <div className="p-8 space-y-6">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-3 border-t border-outline-variant/5 bg-on-surface/[0.02] px-8 py-6">{footer}</div>}
+        <div className="p-4 sm:p-8 space-y-6">{children}</div>
+        {footer && <div className="flex items-center justify-end gap-3 border-t border-outline-variant/5 bg-on-surface/[0.02] px-4 sm:px-8 py-6">{footer}</div>}
       </div>
     </div>
   );
@@ -152,6 +152,10 @@ export default function ConfiguracionPage() {
     }
   }, [status, session]);
 
+  const filtered = useMemo(() => {
+    return parametros.filter(p => p.categoria === activeCategory);
+  }, [parametros, activeCategory]);
+
   if (status === "loading") {
     return (
       <div className="flex flex-col items-center justify-center py-40 text-on-surface-variant/30">
@@ -222,9 +226,6 @@ export default function ConfiguracionPage() {
     { id: "SISTEMA", label: "Sistema", icon: "settings" },
   ];
 
-  const filtered = useMemo(() => {
-    return parametros.filter(p => p.categoria === activeCategory);
-  }, [parametros, activeCategory]);
 
   if (loading) {
     return (
@@ -236,7 +237,7 @@ export default function ConfiguracionPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1400px] px-6 py-10 lg:px-12 animate-in fade-in duration-700">
+    <main className="mx-auto max-w-[1400px] px-4 sm:px-6 py-10 lg:px-12 animate-in fade-in duration-700">
       <header className="mb-10 flex flex-col gap-4">
         <p className="text-on-surface-variant font-medium">Ajusta los parámetros operativos, tiempos de respuesta y plantillas del sistema.</p>
       </header>
@@ -254,7 +255,7 @@ export default function ConfiguracionPage() {
       <div className="flex flex-col lg:flex-row gap-10">
         {/* Navigation Sidebar */}
         <aside className="w-full lg:w-72 shrink-0">
-          <nav className="flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-4 lg:pb-0">
+          <nav className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-col gap-2 pb-4 lg:pb-0">
             {cats.map(c => (
               <button
                 key={c.id}
@@ -274,7 +275,7 @@ export default function ConfiguracionPage() {
         </aside>
 
         {/* Content Area */}
-        <div className="flex-1 space-y-12">
+        <div className="flex-1 min-w-0 space-y-12">
           {activeCategory === "SLA" && (
             <Section
               title="Acuerdos de Nivel de Servicio"
@@ -285,12 +286,12 @@ export default function ConfiguracionPage() {
               }}
             >
               {filtered.map(p => (
-                <div key={p.id} className="group relative rounded-[2rem] border border-outline-variant/10 bg-surface-container-low/40 p-6 transition-all hover:bg-surface-container-low hover:shadow-xl">
-                  <div className="mb-4 flex items-center justify-between">
+                <div key={p.id} className="group relative rounded-[2rem] border border-outline-variant/10 bg-surface-container-low/40 p-4 sm:p-6 transition-all hover:bg-surface-container-low hover:shadow-xl">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">Días Permitidos</span>
                     <div className="flex items-center gap-2">
                       {busy === p.id && <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />}
-                      <button onClick={() => handleDelete(p.id)} className="h-8 w-8 rounded-full hover:bg-error/10 text-error opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <button onClick={() => handleDelete(p.id)} className="h-8 w-8 rounded-full hover:bg-error/10 text-error opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center">
                         <span className="material-symbols-outlined text-sm">delete</span>
                       </button>
                     </div>
@@ -318,13 +319,13 @@ export default function ConfiguracionPage() {
               <div className="grid grid-cols-1 gap-8 w-full">
                 <div className="space-y-6">
                   {filtered.map(p => (
-                    <div key={p.id} className="group relative rounded-[2.5rem] border border-outline-variant/10 bg-surface-container-low/40 p-8 shadow-sm hover:bg-surface-container-low transition-all">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3">
+                    <div key={p.id} className="group relative rounded-[2.5rem] border border-outline-variant/10 bg-surface-container-low/40 p-4 sm:p-8 shadow-sm hover:bg-surface-container-low transition-all">
+                      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div className="flex max-sm:flex-wrap items-center gap-3">
                           <span className="material-symbols-outlined text-primary">{p.clave.includes("asunto") ? "subject" : "notes"}</span>
                           <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">{p.clave}</span>
                         </div>
-                        <button onClick={() => handleDelete(p.id)} className="h-8 w-8 rounded-full hover:bg-error/10 text-error opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center font-black">
+                        <button onClick={() => handleDelete(p.id)} className="h-8 w-8 rounded-full hover:bg-error/10 text-error opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center font-black">
                           <span className="material-symbols-outlined text-sm">delete</span>
                         </button>
                       </div>
@@ -335,7 +336,7 @@ export default function ConfiguracionPage() {
                       />
                     </div>
                   ))}
-                  <div className="rounded-xl bg-on-surface/[0.03] p-4 text-[10px] font-bold text-on-surface-variant/60 flex items-center gap-3">
+                  <div className="rounded-xl bg-on-surface/[0.03] p-4 text-[10px] font-bold text-on-surface-variant/60 flex max-sm:flex-wrap items-center gap-3">
                     <span className="material-symbols-outlined text-sm">lightbulb</span>
                     Etiquetas sugeridas: <code className="text-primary font-black">%FOLIO%</code>, <code className="text-primary font-black">%CLIENTE%</code>
                   </div>
@@ -354,10 +355,10 @@ export default function ConfiguracionPage() {
               }}
             >
               {filtered.map(p => (
-                <div key={p.id} className="group relative rounded-[2rem] border border-outline-variant/10 bg-surface-container-low/40 p-8 transition-all hover:bg-surface-container-low hover:shadow-xl">
+                <div key={p.id} className="group relative rounded-[2rem] border border-outline-variant/10 bg-surface-container-low/40 p-4 sm:p-8 transition-all hover:bg-surface-container-low hover:shadow-xl">
                   <div className="flex justify-between items-center mb-4">
                     <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">{p.tipo}</span>
-                    <button onClick={() => handleDelete(p.id)} className="h-8 w-8 rounded-full hover:bg-error/10 text-error opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center font-black">
+                    <button onClick={() => handleDelete(p.id)} className="h-8 w-8 rounded-full hover:bg-error/10 text-error opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center font-black">
                       <span className="material-symbols-outlined text-sm">delete</span>
                     </button>
                   </div>
@@ -387,7 +388,7 @@ export default function ConfiguracionPage() {
         <div className="grid gap-6">
           <Input label="Clave Única (sin espacios)" placeholder="ej: mi_nueva_plantilla" value={newParam.clave} onChange={v => setNewParam({ ...newParam, clave: v })} />
           <Input label="Valor Inicial" multiline value={newParam.valor} onChange={v => setNewParam({ ...newParam, valor: v })} />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70">Tipo</span>
               <select

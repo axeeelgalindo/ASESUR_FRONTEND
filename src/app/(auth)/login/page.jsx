@@ -55,7 +55,7 @@ export default function LoginPage() {
       <div className="w-full md:h-screen md:min-h-screen grid grid-cols-1 md:grid-cols-2 gap-px bg-outline-variant/10 md:rounded-none overflow-hidden md:shadow-none shadow-2xl relative z-10 my-0 md:my-0 lg:max-w-none">
 
         {/* Left Column: Administrator/Agent Login */}
-        <section className="bg-surface-container-low p-6 lg:p-10 flex flex-col justify-center items-center border border-outline-variant/30">
+        <section className="bg-surface-container-low p-4 sm:p-6 lg:p-10 flex flex-col justify-center items-center border border-outline-variant/30">
           <div className="mb-12">
             <h1 className="font-headline text-4xl text-center font-extrabold text-on-surface tracking-tight mb-4">ASESUR</h1>
             <p className="text-on-surface-variant text-lg lg:text-start text-center">Inicie sesión para gestionar casos.</p>
@@ -123,7 +123,7 @@ export default function LoginPage() {
               <p className="text-on-surface-variant text-lg max-w-md text-center lg:text-start leading-relaxed">Consulta el estado de tu gestión de forma segura ingresando tu identificador nacional.</p>
             </div>
 
-            <div className="bg-surface-container-highest/10 backdrop-blur-xl p-8 rounded-2xl border border-outline-variant/20 shadow-xl max-w-md">
+            <div className="bg-surface-container-highest/10 backdrop-blur-xl p-4 sm:p-8 rounded-2xl border border-outline-variant/20 shadow-xl max-w-md">
               <form onSubmit={onBuscarCaso} className="space-y-6">
                 <div className="space-y-2">
                   <label className="font-label text-xs uppercase tracking-widest text-secondary-fixed-dim font-semibold drop-shadow-sm">Número de RUT</label>
@@ -151,7 +151,7 @@ export default function LoginPage() {
               </form>
             </div>
 
-            <div className="mt-16 grid grid-cols-2 gap-8">
+            <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 gap-8">
               <div className="flex items-center flex-col gap-1">
                 <span className="text-secondary font-headline font-bold text-2xl tracking-tighter">24/7</span>
                 <span className="text-on-surface-variant text-xs uppercase tracking-widest font-semibold">Disponibilidad</span>

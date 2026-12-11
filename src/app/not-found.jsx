@@ -8,8 +8,8 @@ export default function NotFound() {
             <main className="flex-grow flex flex-col items-center justify-center px-6 py-20 relative overflow-hidden">
                 {/* Subtle Background Decorative Elements */}
                 <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden opacity-20">
-                    <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-primary-container blur-[120px]"></div>
-                    <div className="absolute bottom-[-10%] left-[-5%] w-[400px] h-[400px] rounded-full bg-tertiary-container blur-[100px]"></div>
+                    <div className="absolute top-[-10%] right-[-5%] w-[min(500px,90vw)] h-[500px] rounded-full bg-primary-container blur-[120px]"></div>
+                    <div className="absolute bottom-[-10%] left-[-5%] w-[min(400px,85vw)] h-[400px] rounded-full bg-tertiary-container blur-[100px]"></div>
                 </div>
                 <div className="max-w-3xl w-full text-center relative z-10">
                     {/* Icon/Illustration */}
