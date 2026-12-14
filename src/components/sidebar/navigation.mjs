@@ -1,4 +1,4 @@
-export function navigationForRole(role) {
+export function navigationForRole(role, ticketAccess) {
   return [
     ...(role !== 'CAPTADOR' ? [{ href: '/dashboard', icon: 'dashboard', label: 'Dashboard' }] : []),
     { href: '/captaciones', icon: 'payments', label: 'Captaciones' },
@@ -11,6 +11,6 @@ export function navigationForRole(role) {
       { href: '/usuarios', icon: 'group', label: 'Usuarios' },
       { href: '/configuracion', icon: 'settings', label: 'Configuración' },
     ] : []),
-    { href: '/tickets', icon: 'confirmation_number', label: 'Tickets' },
+    ...(ticketAccess ? [{ href: '/tickets', icon: 'confirmation_number', label: 'Tickets' }] : []),
   ];
 }

@@ -33,9 +33,13 @@ test('Cambiar la presentación mantiene los handlers originales y filas vacías'
 });
 test('La navegación móvil y escritorio conserva los permisos de cada rol', () => {
   const paths = role => navigationForRole(role).map(item => item.href);
-  assert.deepEqual(paths('CAPTADOR'), ['/captaciones', '/tickets']);
+  assert.deepEqual(paths('CAPTADOR'), ['/captaciones']);
   for (const role of ['ASESOR', 'INSPECTOR', 'OPERACIONES', 'FINANZAS', 'GERENTE', 'SUPERADMIN', 'ESTADISTICO']) {
-    assert.ok(!paths(role).includes('/usuarios')); assert.ok(!paths(role).includes('/configuracion')); assert.ok(paths(role).includes('/tickets'));
+    assert.ok(!paths(role).includes('/usuarios')); assert.ok(!paths(role).includes('/configuracion')); assert.ok(!paths(role).includes('/tickets'));
+  }
+  assert.ok(!paths('MASTER').includes('/tickets'));
+  for (const access of ['global', 'own', 'support']) {
+    assert.ok(navigationForRole('ASESOR', access).some(item => item.href === '/tickets'));
   }
   assert.ok(!paths('ASESOR').includes('/historial'));
   assert.ok(paths('MASTER').includes('/usuarios')); assert.ok(paths('MASTER').includes('/configuracion'));

@@ -83,7 +83,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
       </div>
 
       {/* Navigation — filtrado por rol */}
-      <nav aria-label="Navegación principal" className="flex-1 min-h-0 px-3 space-y-1 overflow-y-auto">{navigationForRole(userRole).map(item => <NavItem key={item.href} {...item} isCollapsed={isCollapsed} />)}</nav>
+      <nav aria-label="Navegación principal" className="flex-1 min-h-0 px-3 space-y-1 overflow-y-auto">{navigationForRole(userRole, session?.user?.ticketAccess).map(item => <NavItem key={item.href} {...item} isCollapsed={isCollapsed} />)}</nav>
 
       {/* QR Code */}
       {!isCollapsed && (

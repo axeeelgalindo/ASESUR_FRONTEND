@@ -36,6 +36,7 @@ export const authOptions = {
             name: u.nombre || u.email,
             email: u.email,
             rol: u.rol,
+            ticketAccess: u.ticketAccess,
             backendToken,
           };
         } catch {
@@ -50,6 +51,7 @@ export const authOptions = {
       if (user) {
         token.backendToken = user.backendToken;
         token.rol = user.rol;
+        token.ticketAccess = user.ticketAccess;
         token.name = user.name;
         token.email = user.email;
         token.sub = user.id;
@@ -63,6 +65,7 @@ export const authOptions = {
         name: token.name,
         email: token.email,
         rol: token.rol,
+        ticketAccess: token.ticketAccess,
       };
       return session;
     },

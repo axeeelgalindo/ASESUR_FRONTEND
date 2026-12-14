@@ -99,6 +99,7 @@ function Badge({ value }) {
 
 export default function TicketsPage() {
   const reducirMovimiento = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [vistaGlobal, setVistaGlobal] = useState(false);
   const [tickets, setTickets] = useState([]),
     [esMaster, setMaster] = useState(false);
   const [seleccion, setSeleccion] = useState(null),
@@ -129,6 +130,7 @@ export default function TicketsPage() {
     const data = await apiGet("/tickets");
     setTickets(data.tickets);
     setMaster(data.esMaster);
+    setVistaGlobal(data.vistaGlobal);
     return data.tickets;
   }, []);
   useEffect(() => {
@@ -333,7 +335,7 @@ export default function TicketsPage() {
           <p>
             {esMaster
               ? "Gestiona las solicitudes de soporte de Asesur."
-              : "Crea una solicitud y sigue sus respuestas en un solo lugar."}
+              : vistaGlobal ? "Consulta todas las solicitudes y responde las tuyas." : "Crea una solicitud y sigue sus respuestas en un solo lugar."}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -427,7 +429,7 @@ export default function TicketsPage() {
         <section className="ticket-list" aria-label="Lista de tickets">
           <div className="mb-5 flex justify-between items-center [&_h2]:font-headline [&_h2]:font-bold [&_h2]:text-lg [&_p]:text-xs [&_p]:text-on-surface-variant [&>span]:text-xs [&>span]:rounded-full [&>span]:bg-surface-container-high [&>span]:px-3 [&>span]:py-1">
             <div>
-              <h2>{esMaster ? "Tablero de soporte" : "Mis solicitudes"}</h2>
+              <h2>{esMaster ? "Tablero de soporte" : vistaGlobal ? "Todas las solicitudes" : "Mis solicitudes"}</h2>
               <p>Abre una tarjeta para ver su conversación y adjuntos</p>
             </div>
             <span>{visibles.length} tickets</span>
@@ -700,7 +702,7 @@ export default function TicketsPage() {
                         <Icon>info</Icon>
                         {esMaster
                           ? "Los cambios de estado requieren confirmación y se notifican por correo."
-                          : "El soporte está a cargo de atender tu solicitud."}
+                          : "El equipo de soporte gestiona esta solicitud."}
                       </p>
                     </aside>
                     <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest min-w-0 p-5 md:p-7 xl:col-start-1 xl:row-start-3">
@@ -817,7 +819,9 @@ export default function TicketsPage() {
                           )}
                       </div>
                     </div>
-                    {detalle.estado !== "CERRADO" ? (
+                    {!detalle.puedeResponder ? (
+                      <p className="p-4 text-on-surface-variant">Solo lectura. Esta solicitud pertenece a otro usuario.</p>
+                    ) : detalle.estado !== "CERRADO" ? (
                       <form
                         onSubmit={enviar}
                         className={`rounded-2xl border border-outline-variant/30 bg-surface-container-lowest min-w-0 flex flex-col gap-4 p-5 md:p-6 xl:col-start-1 xl:row-start-4 [&_textarea]:w-full [&_textarea]:rounded-xl [&_textarea]:border [&_textarea]:border-outline-variant/30 [&_textarea]:bg-surface-container-low [&_textarea]:p-4 [&_textarea]:text-sm [&_textarea]:min-h-28 [&_textarea]:max-h-80 [&_textarea]:resize-y ${interno ? "border-primary/60" : ""}`}

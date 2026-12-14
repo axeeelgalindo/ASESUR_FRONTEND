@@ -1,6 +1,14 @@
 import { withAuth } from "next-auth/middleware";
 
-export default withAuth({
+import { NextResponse } from "next/server";
+
+export default withAuth(function middleware(req) {
+    const path = req.nextUrl.pathname;
+    if ((path === "/tickets" || path.startsWith("/tickets/")) && !req.nextauth.token?.ticketAccess) {
+        return NextResponse.redirect(new URL("/captaciones", req.url));
+    }
+    return NextResponse.next();
+}, {
     pages: {
         signIn: "/login",
     },
