@@ -1,5 +1,7 @@
 "use client";
 
+import { permisoToast } from "@/lib/presupuestoToasts.mjs";
+import { useToast } from "@/components/ui/Toast";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { apiGet, apiPost, apiPatch, apiDel } from "@/lib/api";
@@ -182,6 +184,7 @@ function Modal({ isOpen, onClose, title, children, footer, maxWidth = "max-w-2xl
 }
 
 export default function UsuariosPage() {
+  const toast = useToast();
   const { data: session, status } = useSession();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -193,6 +196,7 @@ export default function UsuariosPage() {
   const [viewMode, setViewMode] = useState("grid");
 
   const [openDetail, setOpenDetail] = useState(false);
+  const [permisoInicial, setPermisoInicial] = useState(false);
   const [selected, setSelected] = useState(null);
 
   const [openCreate, setOpenCreate] = useState(false);
@@ -246,9 +250,11 @@ export default function UsuariosPage() {
 
 
   const openUser = async (u) => {
+    setError(null);
     setBusy(true);
     try {
       const full = await apiGet(`/usuarios/${u.id}`);
+      setPermisoInicial(!!full.puedeElaborarPresupuestos);
       setSelected(full);
       setOpenDetail(true);
     } catch (e) {
@@ -261,12 +267,15 @@ export default function UsuariosPage() {
   const handleCreate = async () => {
     setBusy(true);
     try {
-      await apiPost("/usuarios", newUser);
+      const creado = await apiPost("/usuarios", newUser);
+      if (creado.puedeElaborarPresupuestos) permisoToast(toast, creado);
+      else if (newUser.puedeElaborarPresupuestos) toast("warning", "Usuario creado", "El servidor no confirmó el permiso para elaborar presupuestos.");
       await fetchUsers();
       setOpenCreate(false);
       setNewUser({ email: "", password: "", nombre: "", rol: "ASESOR", activo: true });
     } catch (e) {
-      setError(e?.response?.data?.error || "Error creando usuario");
+      if (newUser.puedeElaborarPresupuestos) toast("error", "No se pudo crear el usuario", e.response?.data?.error || "Revisa los datos e inténtalo nuevamente.");
+      else setError(e?.response?.data?.error || "Error creando usuario");
     } finally {
       setBusy(false);
     }
@@ -274,6 +283,7 @@ export default function UsuariosPage() {
 
   const handleSave = async () => {
     if (!selected) return;
+    setError(null);
     setBusy(true);
     try {
       const data = {
@@ -281,14 +291,23 @@ export default function UsuariosPage() {
         nombre: selected.nombre,
         rol: selected.rol,
         activo: selected.activo,
+        puedeElaborarPresupuestos: selected.puedeElaborarPresupuestos,
       };
       if (selected.password) data.password = selected.password;
 
-      await apiPatch(`/usuarios/${selected.id}`, data);
+      const guardado = await apiPatch(`/usuarios/${selected.id}`, data);
+      if (typeof guardado?.puedeElaborarPresupuestos !== "boolean" ||
+          guardado.puedeElaborarPresupuestos !== !!data.puedeElaborarPresupuestos) {
+        toast("error", "Permiso sin confirmar", "El servidor no confirmó el cambio. Vuelve a abrir el usuario para verificarlo.");
+        return;
+      }
+      if (guardado.puedeElaborarPresupuestos !== permisoInicial) permisoToast(toast, guardado);
       await fetchUsers();
       setOpenDetail(false);
     } catch (e) {
-      setError("Error actualizando usuario");
+      if (!!selected.puedeElaborarPresupuestos !== permisoInicial) {
+        toast("error", "No se pudo actualizar el permiso", e.response?.data?.error || "Inténtalo nuevamente.");
+      } else setError(e?.response?.data?.error || "Error actualizando usuario");
     } finally {
       setBusy(false);
     }
@@ -463,6 +482,11 @@ export default function UsuariosPage() {
               <Input label="Correo electrónico" value={selected.email} onChange={v => setSelected({ ...selected, email: v })} />
               <Input label="Nueva contraseña (dejar en blanco para no cambiar)" type="password" placeholder="••••••••" value={selected.password || ""} onChange={v => setSelected({ ...selected, password: v })} />
               <Select label="Rol en el sistema" value={selected.rol} options={RolOptions.filter(o => o.value !== "")} onChange={v => setSelected({ ...selected, rol: v })} />
+              <label className="flex items-center gap-3 text-sm font-bold">
+                <input type="checkbox" checked={!!selected.puedeElaborarPresupuestos}
+                  onChange={e => setSelected({ ...selected, puedeElaborarPresupuestos: e.target.checked })} />
+                Puede elaborar presupuestos
+              </label>
 
               <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/10">
                 <div className="flex flex-col">
@@ -478,6 +502,7 @@ export default function UsuariosPage() {
               </div>
 
               <div className="pt-6 flex flex-col gap-3">
+                {error && <p role="alert" className="text-sm font-bold text-error">{error}</p>}
                 <Button onClick={handleSave} disabled={busy} className="w-full h-12">Guardar Cambios</Button>
                 {(session?.user?.rol === "SUPERADMIN" || session?.user?.rol === "MASTER") && (
                   <Button variant="danger" onClick={handleDelete} disabled={busy} className="w-full h-12">Eliminar Definitivamente</Button>
@@ -605,6 +630,11 @@ export default function UsuariosPage() {
           <Input label="Email institucional" placeholder="juan@asesur.cl" value={newUser.email} onChange={v => setNewUser({ ...newUser, email: v })} />
           <Input label="Contraseña temporal" type="password" placeholder="••••••••" value={newUser.password} onChange={v => setNewUser({ ...newUser, password: v })} />
           <Select label="Rol asignado" value={newUser.rol} options={RolOptions.filter(o => o.value !== "")} onChange={v => setNewUser({ ...newUser, rol: v })} />
+              <label className="flex items-center gap-3 text-sm font-bold">
+                <input type="checkbox" checked={!!newUser.puedeElaborarPresupuestos}
+                  onChange={e => setNewUser({ ...newUser, puedeElaborarPresupuestos: e.target.checked })} />
+                Puede elaborar presupuestos
+              </label>
         </div>
       </Modal>
     </main>

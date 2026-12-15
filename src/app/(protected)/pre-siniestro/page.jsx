@@ -1,6 +1,8 @@
 "use client";
+import { autorizacionToast, errorEncargadoToast } from "@/lib/presupuestoToasts.mjs";
+import { useToast } from "@/components/ui/Toast";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
-import { caseRole } from "@/lib/casePermissions";
+import { caseRole, puedeRecibirPresupuesto } from "@/lib/casePermissions";
 import { formatCalendarDate } from "@/lib/calendarDate.mjs";
 import { photoSectorLabel } from "@/lib/casePhotos.mjs";
 import ChangeAdvisor from "@/components/ChangeAdvisor";
@@ -104,6 +106,7 @@ const fmt = (d) => {
 };
 
 export default function PreSiniestroPage() {
+  const toast = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session } = useSession();
@@ -148,6 +151,7 @@ export default function PreSiniestroPage() {
   // Datos para autorizar paso a siniestro
   const [authData, setAuthData] = useState({
     inspectorId: "",
+    encargadoPresupuestoId: "",
     numeroSiniestro: "",
     companiaSeguro: "",
   });
@@ -770,24 +774,25 @@ export default function PreSiniestroPage() {
 
   const autorizar = async () => {
     if (!authData.numeroSiniestro || !authData.companiaSeguro) {
-      alert("Nro de Siniestro y Compañía son obligatorios.");
+      toast("warning", "Faltan datos", "Completa la compañía y el número de siniestro.");
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await apiPost(`/pre-siniestro/${selected.id}/autorizar`, authData);
+      const autorizado = await apiPost(`/pre-siniestro/${selected.id}/autorizar`, authData);
       setOpenAuth(false);
       setOpenDetail(false);
       setSelected(null);
       setSelectedDocs([]);
-      setSuccessToast({
-        message: "¡Caso autorizado y traspasado a Siniestro con éxito!",
-        detail: `Se asignó la compañía ${authData.companiaSeguro} y el Nº de Siniestro ${authData.numeroSiniestro}.`
-      });
+      autorizacionToast(toast, autorizado);
       await refresh();
     } catch (e) {
-      setError(e?.response?.data?.error || e?.message || "Error al autorizar caso");
+      errorEncargadoToast(toast, e, true);
+      if (e.response?.data?.code === "ENCARGADO_NO_DISPONIBLE") {
+        setAuthData(p => ({ ...p, encargadoPresupuestoId: "" }));
+        await fetchUsuarios();
+      }
     } finally {
       setBusy(false);
     }
@@ -1887,10 +1892,30 @@ export default function PreSiniestroPage() {
                 ]}
               />
             </div>
+            <div className="md:col-span-2">
+              <Select
+                label="Asignar encargado de presupuesto (opcional)"
+                value={authData.encargadoPresupuestoId}
+                onChange={v => setAuthData(p => ({ ...p, encargadoPresupuestoId: v }))}
+                options={[
+                  { value: "", label: selected?.encargadoPresupuestoId
+                    ? "Conservar asignación actual (" + (usuarios.find(u => u.id === selected.encargadoPresupuestoId)?.nombre || "encargado actual") + ")"
+                    : "Asignar posteriormente" },
+                  ...usuarios.filter(u => puedeRecibirPresupuesto(u, selected)).map(u => ({
+                    value: u.id, label: (u.nombre || u.email) + " (" + u.rol + ")"
+                  }))
+                ]}
+              />
+              <p className="mt-1 text-xs text-on-surface-variant">
+                {usuarios.some(u => puedeRecibirPresupuesto(u, selected))
+                  ? "El encargado recibirá un aviso al autorizar y otro al finalizar la inspección."
+                  : "No hay usuarios habilitados para este expediente. Puedes asignar el presupuesto después."}
+              </p>
+            </div>
           </div>
           {(!authData.companiaSeguro || !authData.numeroSiniestro) && (
             <div className="rounded-xl border border-error/20 bg-error/5 p-3 text-[12px] font-bold text-error">
-              Ambos campos son obligatorios para autorizar.
+              La compañía y el número de siniestro son obligatorios.
             </div>
           )}
         </div>
@@ -2297,7 +2322,9 @@ export default function PreSiniestroPage() {
                   <Button
                     className="flex-1 min-w-0 sm:min-w-[180px]"
                     onClick={() => {
+                      fetchUsuarios();
                       setAuthData({
+                        encargadoPresupuestoId: "",
                         inspectorId: selected.inspectorId || "",
                         numeroSiniestro: selected.numeroSiniestro || "",
                         companiaSeguro: selected.companiaSeguro || "",

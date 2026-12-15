@@ -1,0 +1,21 @@
+.card { animation: enter 180ms ease-out; }
+.card[data-closing="true"] { animation: exit 150ms ease-in forwards; }
+.progress {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: currentColor;
+    transform-origin: left;
+    animation: countdown linear forwards;
+}
+.card:focus-within .progress { animation-play-state: paused; }
+@media (hover: hover) {
+    .card:hover .progress { animation-play-state: paused; }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes exit { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes countdown { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+    .card, .card[data-closing="true"] { animation-duration: 1ms; }
+    .progress { transform: none !important; }
+}

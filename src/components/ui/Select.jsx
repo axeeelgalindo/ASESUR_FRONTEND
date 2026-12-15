@@ -17,7 +17,7 @@ function cls(...s) {
     return s.filter(Boolean).join(" ");
 }
 
-export function Select({ label, value, onChange, options = [], disabled = false, className }) {
+export function Select({ label, value, onChange, options = [], disabled = false, className, renderOption, ariaLabel }) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
     const triggerRef = useRef(null);
@@ -72,7 +72,7 @@ export function Select({ label, value, onChange, options = [], disabled = false,
             <button
                 type="button"
                 ref={triggerRef}
-                aria-label={label || displayLabel}
+                aria-label={ariaLabel ? ariaLabel + ": " + displayLabel : label || displayLabel}
                 aria-expanded={isOpen && !disabled}
                 aria-controls={isOpen ? menuId : undefined}
                 aria-haspopup="listbox"
@@ -87,14 +87,16 @@ export function Select({ label, value, onChange, options = [], disabled = false,
                 }}
                 className="h-12 min-w-0 w-full flex items-center justify-between rounded-2xl border border-outline-variant/10 bg-surface-container-low px-4 text-sm font-bold text-on-surface outline-none transition-all hover:bg-surface-container focus:border-primary/50 focus:ring-4 focus:ring-primary/5 shadow-sm text-left disabled:cursor-not-allowed cursor-pointer"
             >
-                <span className="truncate">{displayLabel}</span>
+                {renderOption && selectedOption
+                    ? renderOption(selectedOption, { trigger: true })
+                    : <span className="truncate">{displayLabel}</span>}
                 <span className={cls("material-symbols-outlined text-lg transition-transform duration-300 text-on-surface-variant/70", isOpen && "rotate-180")}>
                     keyboard_arrow_down
                 </span>
             </button>
 
             <Popper open={isOpen && !disabled} anchorEl={() => triggerRef.current} placement="bottom-start" modifiers={menuModifiers} popperOptions={{ strategy: "fixed" }} style={{ zIndex: 1300 }}>
-                <div ref={menuRef} id={menuId} role="listbox" aria-label={label || "Opciones"} onKeyDown={handleKeyDown} onBlur={event => {
+                <div ref={menuRef} id={menuId} role="listbox" aria-label={ariaLabel || label || "Opciones"} onKeyDown={handleKeyDown} onBlur={event => {
                     if (!menuRef.current?.contains(event.relatedTarget) && !containerRef.current?.contains(event.relatedTarget)) setIsOpen(false);
                 }} className="w-full max-w-[calc(100vw-16px)] max-h-[min(15rem,calc(100dvh-2rem))] overflow-y-auto overscroll-contain bg-surface-container-high border border-outline-variant/20 rounded-2xl shadow-xl py-2">
                     {options.length === 0 ? (
@@ -118,7 +120,9 @@ export function Select({ label, value, onChange, options = [], disabled = false,
                                             : "text-on-surface hover:bg-surface-container-highest"
                                     )}
                                 >
-                                    <span className="truncate">{o.label}</span>
+                                    {renderOption
+                                        ? renderOption(o, { trigger: false })
+                                        : <span className="truncate">{o.label}</span>}
                                     {isSelected && (
                                         <span className="material-symbols-outlined text-sm font-bold text-primary">
                                             check

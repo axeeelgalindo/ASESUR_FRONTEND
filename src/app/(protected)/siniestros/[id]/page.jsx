@@ -1,8 +1,10 @@
 "use client";
+import { asignacionToast, errorEncargadoToast, inspeccionToast } from "@/lib/presupuestoToasts.mjs";
+import { useToast } from "@/components/ui/Toast";
 import PhotoSectorComments from "@/components/PhotoSectorComments";
 import ChangeAdvisor from "@/components/ChangeAdvisor";
 import MasterCaseControls from "@/components/MasterCaseControls";
-import { caseRole } from "@/lib/casePermissions";
+import { caseRole, puedeRecibirPresupuesto } from "@/lib/casePermissions";
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -158,7 +160,47 @@ const formatEmlDate = (rawDate) => {
     }
 };
 
+function BudgetAssigneeSelect({ users, value, onChange, disabled }) {
+    const options = [
+        { value: "", name: "Sin asignar", role: "Asignar posteriormente" },
+        ...users.map(user => ({
+            value: user.id,
+            name: user.nombre || user.email,
+            role: user.rol,
+        })),
+    ].map(option => ({ ...option, label: option.name + " (" + option.role + ")" }));
+
+    return (
+        <div className="w-full min-w-0 sm:w-80 sm:max-w-full" onClick={event => event.stopPropagation()}>
+            <Select
+                ariaLabel="Asignar encargado de presupuesto"
+                value={value}
+                onChange={id => { if (id !== value) onChange(id); }}
+                disabled={disabled}
+                options={options}
+                className="[&>button]:h-16 [&>button]:gap-2 [&>button]:px-3 [&>button]:border-outline-variant/40 [&>button]:bg-white dark:[&>button]:bg-surface-container [&>button:hover]:border-primary/60 [&>button:focus-visible]:ring-2 [&>button:focus-visible]:ring-primary/60 [&>button[aria-expanded=true]]:border-primary [&>button:disabled]:opacity-60"
+                renderOption={({ name, role, label, value: id }, { trigger }) => (
+                    <span className="flex min-w-0 items-center gap-3 text-left" title={label}>
+                        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                            <span className="material-symbols-outlined">{trigger || !id ? "assignment_ind" : "person"}</span>
+                        </span>
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                            {trigger && <span className="text-[11px] font-medium leading-tight text-on-surface-variant">Encargado de presupuesto</span>}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                                <span className={trigger ? "truncate" : "break-words [overflow-wrap:anywhere]"}>{name}</span>
+                                {trigger && !id && <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">Por defecto</span>}
+                            </span>
+                            {!trigger && <span className="text-xs font-medium text-on-surface-variant">{role}</span>}
+                        </span>
+                    </span>
+                )}
+            />
+        </div>
+    );
+}
+
 export default function SiniestroDetailPage() {
+    const toast = useToast();
     const { id } = useParams();
     const router = useRouter();
     const { data: session } = useSession();
@@ -305,6 +347,11 @@ export default function SiniestroDetailPage() {
     };
 
     const [allUsuarios, setAllUsuarios] = useState([]);
+    const encargados = allUsuarios.filter(u => puedeRecibirPresupuesto(u, selected));
+    // Conservar visible una asignación anterior aunque ya no sea elegible.
+    if (selected?.encargadoPresupuesto && !encargados.some(u => u.id === selected.encargadoPresupuestoId)) {
+        encargados.push({ ...selected.encargadoPresupuesto, rol: "Asignación actual" });
+    }
     const loadUsuarios = async () => {
         try {
             const data = await apiGet("/usuarios");
@@ -328,6 +375,9 @@ export default function SiniestroDetailPage() {
         loadCaso();
         loadAbogados();
         loadUsuarios();
+        // Actualizar permisos al volver desde Usuarios en otra pestaña.
+        window.addEventListener("focus", loadUsuarios);
+        return () => window.removeEventListener("focus", loadUsuarios);
     }, [id]);
 
     useEffect(() => {
@@ -409,7 +459,8 @@ export default function SiniestroDetailPage() {
             if (opts.fechaRecepcion) fd.append("fechaRecepcion", opts.fechaRecepcion);
             if (opts.observaciones) fd.append("observaciones", opts.observaciones);
 
-            await apiPostForm(`/siniestros/${id}/gestiones/${g.id}/completar`, fd);
+            const resultado = await apiPostForm(`/siniestros/${id}/gestiones/${g.id}/completar`, fd);
+            inspeccionToast(toast, resultado.avisoPresupuesto, selected);
             await reloadSelected();
         } catch (e) {
             setError(e?.response?.data?.error || "Error completando gestión");
@@ -525,13 +576,23 @@ export default function SiniestroDetailPage() {
         setInfoErr(null);
         setInfoSaved(null);
         setBusy(true);
+        const cambiaEncargado = infoForm.encargadoPresupuestoId !== (selected.encargadoPresupuestoId || "");
         try {
-            await apiPatch(`/siniestros/${id}/info`, infoForm);
+            const respuesta = await apiPatch(`/siniestros/${id}/info`, infoForm);
+            if (cambiaEncargado) {
+                asignacionToast(toast, selected, encargados, respuesta);
+                setInfoEdit(false);
+                await reloadSelected();
+                return;
+            }
             await reloadSelected();
             setInfoSaved("✅ Datos guardados correctamente.");
             setTimeout(() => { setInfoSaved(null); setInfoEdit(false); }, 1800);
         } catch (e) {
-            setInfoErr(e?.response?.data?.error || e?.message || "Error guardando datos.");
+            if (cambiaEncargado) {
+                errorEncargadoToast(toast, e);
+                await loadUsuarios();
+            } else setInfoErr(e?.response?.data?.error || e?.message || "Error guardando datos.");
         } finally {
             setBusy(false);
         }
@@ -540,11 +601,13 @@ export default function SiniestroDetailPage() {
     const updateBudgetAssignee = async (newId) => {
         setBusy(true);
         try {
-            await apiPatch(`/siniestros/${id}/info`, { encargadoPresupuestoId: newId });
+            const respuesta = await apiPatch(`/siniestros/${id}/info`, { encargadoPresupuestoId: newId });
+            asignacionToast(toast, selected, encargados, respuesta);
             await reloadSelected();
         } catch (e) {
             console.error("Error al reasignar encargado de presupuesto:", e);
-            alert(e?.response?.data?.error || e?.message || "Error al reasignar");
+            errorEncargadoToast(toast, e);
+            await loadUsuarios();
         } finally {
             setBusy(false);
         }
@@ -865,11 +928,13 @@ export default function SiniestroDetailPage() {
             fd.append("tipo", docForm.tipo);
             fd.append("titulo", docForm.titulo);
             fd.append("file", docForm.file);
-            await apiPostForm(`/siniestros/${id}/documentos`, fd);
+            const resultado = await apiPostForm(`/siniestros/${id}/documentos`, fd);
+            inspeccionToast(toast, resultado.avisoPresupuesto, selected);
             setDocForm({ tipo: "OTRO", titulo: "", file: null });
             await reloadSelected();
         } catch (e) {
-            setError("Error subiendo documento.");
+            if (docForm.tipo === "ACTA_INSPECCION") toast("error", "No se pudo subir el acta", e.response?.data?.error || "Inténtalo nuevamente.");
+            else setError("Error subiendo documento.");
         } finally {
             setBusy(false);
         }
@@ -972,7 +1037,7 @@ export default function SiniestroDetailPage() {
 
     const completarGestion = async () => {
         if (completeModal.gestion?.tipo === "INSPECCION" && !completeModal.files?.length && !completeModal.file) {
-            setError("Adjunta el acta de inspección para completar esta gestión.");
+            toast("warning", "Falta el acta de inspección", "Adjunta el archivo para finalizar la gestión.");
             return;
         }
         try {
@@ -1020,11 +1085,14 @@ export default function SiniestroDetailPage() {
                 fd.append("montoPresupuesto", completeModal.montoPresupuesto);
             }
 
-            await apiPostForm(`/siniestros/${id}/gestiones/${completeModal.gestion.id}/completar`, fd);
+            const resultado = await apiPostForm(`/siniestros/${id}/gestiones/${completeModal.gestion.id}/completar`, fd);
+            inspeccionToast(toast, resultado.avisoPresupuesto, selected);
             setCompleteModal({ open: false, gestion: null, file: null, files: [], aceptado: true, impugnado: false, montoPresupuesto: "", montoPropuesta: "", montoIndemnizacion: "", impugnacionAceptada: true, quiereDemanda: true, abogadosAsignados: "", abogadosIds: [] });
             await reloadSelected();
         } catch (e) {
-            setError(e?.response?.data?.error || "Error completando gestión.");
+            if (completeModal.gestion?.tipo === "INSPECCION") {
+                toast("error", "No se pudo completar la inspección", e.response?.data?.error || "Revisa el acta e inténtalo nuevamente.");
+            } else setError(e?.response?.data?.error || "Error completando gestión.");
         } finally {
             setBusy(false);
         }
@@ -1556,8 +1624,8 @@ export default function SiniestroDetailPage() {
                                                             <span className="material-symbols-outlined text-xl">payments</span>
                                                         </div>
                                                         <div>
-                                                            <div className="text-sm font-black">{selected.encargadoPresupuesto?.nombre || "Carlos de Beer (Por defecto)"}</div>
-                                                            <div className="text-[11px] font-medium text-on-surface-variant/60">{selected.encargadoPresupuesto?.email || "cdebeer@asesoriasasesur.com"}</div>
+                                                            <div className="text-sm font-black">{selected.encargadoPresupuesto?.nombre || selected.encargadoPresupuesto?.email || "Sin asignar"}</div>
+                                                            <div className="text-[11px] font-medium text-on-surface-variant/60">{selected.encargadoPresupuesto ? selected.encargadoPresupuesto.email : "Al finalizar la inspección se avisará a Carlos de Beer."}</div>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1584,15 +1652,15 @@ export default function SiniestroDetailPage() {
                                                 options={Object.keys(EstadoSiniestroLabel).map(k => ({ value: k, label: EstadoSiniestroLabel[k] }))}
                                             />
                                         </div>
-                                        {["SUPERADMIN", "GERENTE", "MASTER"].includes(userRole) && (
+                                        {["SUPERADMIN", "MASTER"].includes(userRole) && (
                                             <div className="sm:col-span-2">
                                                 <Select
                                                     label="Encargado de Presupuesto"
                                                     value={infoForm.encargadoPresupuestoId}
                                                     onChange={v => setInfoForm(p => ({ ...p, encargadoPresupuestoId: v }))}
                                                     options={[
-                                                        { value: "", label: "Carlos de Beer (Por defecto)" },
-                                                        ...allUsuarios.map(u => ({ value: u.id, label: `${u.nombre} (${u.rol})` }))
+                                                        { value: "", label: "Sin asignar" },
+                                                        ...encargados.map(u => ({ value: u.id, label: `${u.nombre || u.email} (${u.rol})` }))
                                                     ]}
                                                 />
                                             </div>
@@ -2019,30 +2087,12 @@ export default function SiniestroDetailPage() {
                                                                             </div>
 
                                                                             {(userRole === "SUPERADMIN" || userRole === "MASTER" || session?.user?.email === "cdebeer@asesoriasasesur.com") && (
-                                                                                <div
-                                                                                    onClick={(e) => e.stopPropagation()}
-                                                                                    className="flex max-sm:flex-wrap items-center gap-3 bg-surface-container-high/50 p-2 px-4 rounded-2xl border border-outline-variant/10 shadow-sm"
-                                                                                >
-                                                                                    <span className="material-symbols-outlined text-amber-600 text-lg">assignment_ind</span>
-                                                                                    <div className="flex flex-col">
-                                                                                        <span className="text-[9px] font-black uppercase tracking-wider text-on-surface-variant/60">Asignar Encargado Presupuesto</span>
-                                                                                        <select
-                                                                                            value={selected?.encargadoPresupuestoId || ""}
-                                                                                            onChange={async (e) => {
-                                                                                                await updateBudgetAssignee(e.target.value);
-                                                                                            }}
-                                                                                            disabled={busy}
-                                                                                            className="bg-transparent text-xs font-black text-on-surface focus:outline-none cursor-pointer mt-0.5"
-                                                                                        >
-                                                                                            <option value="">Carlos de Beer (Por defecto)</option>
-                                                                                            {allUsuarios.map(u => (
-                                                                                                <option key={u.id} value={u.id}>
-                                                                                                    {u.nombre} ({u.rol})
-                                                                                                </option>
-                                                                                            ))}
-                                                                                        </select>
-                                                                                    </div>
-                                                                                </div>
+                                                                                <BudgetAssigneeSelect
+                                                                                    users={encargados}
+                                                                                    value={selected?.encargadoPresupuestoId || ""}
+                                                                                    onChange={updateBudgetAssignee}
+                                                                                    disabled={busy}
+                                                                                />
                                                                             )}
                                                                         </div>
                                                                     )}
@@ -2862,7 +2912,7 @@ export default function SiniestroDetailPage() {
 
             {/* Modales */}
             {completeModal.open && (
-                <Modal open={completeModal.open} onClose={() => setCompleteModal(p => ({ ...p, open: false }))} title="Completar Gestión" footer={<Button onClick={completarGestion}>Finalizar Hito</Button>}>
+                <Modal open={completeModal.open} onClose={() => setCompleteModal(p => ({ ...p, open: false }))} title="Completar Gestión" footer={<Button disabled={busy} onClick={completarGestion}>Finalizar Hito</Button>}>
                     <div className="space-y-6">
                         <Select label="Documento a Adjuntar" value={completeModal.tipoDoc} onChange={v => setCompleteModal(p => ({ ...p, tipoDoc: v }))} options={(completeModal.gestion?.tipo === "INSPECCION" ? ["ACTA_INSPECCION"] : Object.keys(TipoDocumentoLabel)).map(k => ({ value: k, label: TipoDocumentoLabel[k] }))} />
                         {completeModal.gestion?.tipo === "INSPECCION" && <p className="text-sm">Adjunta el acta de inspección. Las fotos de la app se conservan por separado.</p>}

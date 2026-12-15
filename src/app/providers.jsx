@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastProvider } from "@/components/ui/Toast";
 import { SessionProvider } from "next-auth/react";
 import { CssBaseline } from "@mui/material";
 import { ThemeProvider as MuiThemeProvider, createTheme } from "@mui/material/styles";
@@ -44,7 +45,7 @@ export default function Providers({ children }) {
     <SessionProvider>
       <AppRouterCacheProvider>
         <ThemeProvider>
-          <MuiThemeWrapper>{children}</MuiThemeWrapper>
+          <MuiThemeWrapper><ToastProvider>{children}</ToastProvider></MuiThemeWrapper>
         </ThemeProvider>
       </AppRouterCacheProvider>
     </SessionProvider>
