@@ -1,6 +1,7 @@
 // src/auth.js
 import CredentialsProvider from "next-auth/providers/credentials";
 import axios from "axios";
+import { refreshTicketAccess } from "./lib/ticketSession.mjs";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3002/api").replace(/\/$/, "");
 
@@ -55,6 +56,14 @@ export const authOptions = {
         token.name = user.name;
         token.email = user.email;
         token.sub = user.id;
+      } else {
+        await refreshTicketAccess(token, async (backendToken) => {
+          const { data } = await axios.get(`${API_URL}/auth/me`, {
+            headers: { Authorization: `Bearer ${backendToken}` },
+            timeout: 5000,
+          });
+          return data;
+        });
       }
       return token;
     },
