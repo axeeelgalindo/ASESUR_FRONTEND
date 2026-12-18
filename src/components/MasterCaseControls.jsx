@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiDel, apiPatch, apiPutForm, fileUrl } from "@/lib/api";
+import { apiDel, apiPatch, fileUrl } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 
@@ -13,11 +13,11 @@ export default function MasterCaseControls({ caso, user, onChange, onDeleted }) 
   const [action, setAction] = useState(null);
   const [folio, setFolio] = useState("");
   const [titulo, setTitulo] = useState("");
-  const [file, setFile] = useState(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   if (user?.rol !== "MASTER" || !caso?.id) return null;
-  const open = (next) => { setAction(next); setError(""); setFolio(""); setFile(null); setTitulo(next.doc?.titulo || ""); };
+  const open = (next) => { setAction(next); setError(""); setFolio(""); setTitulo(next.doc?.titulo || ""); };
   const run = async () => {
     setBusy(true); setError("");
     try {
@@ -30,8 +30,7 @@ export default function MasterCaseControls({ caso, user, onChange, onDeleted }) 
       } else {
         if (action.type === "delete") await apiDel(`${base}/documentos/${action.doc.id}`);
         if (action.type === "edit") {
-          if (file) { const form = new FormData(); form.append("titulo", titulo); form.append("file", file); await apiPutForm(`${base}/documentos/${action.doc.id}`, form); }
-          else await apiPatch(`${base}/documentos/${action.doc.id}`, { titulo });
+          await apiPatch(`${base}/documentos/${action.doc.id}`, { titulo });
         }
         if (action.type === "state") await apiPatch(`${base}/gestiones/${action.gestion.id}/estado`, { estado: action.estado });
         await onChange?.();
@@ -59,7 +58,7 @@ export default function MasterCaseControls({ caso, user, onChange, onDeleted }) 
         {(caso.documentos || []).map(doc => <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/20 pb-3">
           <a href={fileUrl(doc.urlArchivo)} target="_blank" rel="noopener noreferrer" className="text-primary underline">{doc.titulo || doc.tipo}</a>
           <div className="flex gap-2">
-            <button className={actionClass} onClick={() => open({ type: "edit", doc })}>{icon("edit_document")}Editar archivo</button>
+            <button className={actionClass} onClick={() => open({ type: "edit", doc })}>{icon("edit_document")}Editar título</button>
             <button className={`${actionClass} text-red-600`} onClick={() => open({ type: "delete", doc })}>{icon("delete")}Borrar</button>
           </div>
         </div>)}
@@ -70,7 +69,7 @@ export default function MasterCaseControls({ caso, user, onChange, onDeleted }) 
       {action.type === "case" && <><p className="mb-3">Se eliminará el caso y su expediente: documentos, fotos, gestiones, bitácora y pagos. Esta acción no se puede deshacer. Escribe el folio {caso.folio} para confirmar.</p><input aria-label="Folio de confirmación" className="w-full rounded-xl border p-3" value={folio} onChange={e => setFolio(e.target.value)} /></>}
       {action.type === "delete" && <p>Se quitará «{action.doc.titulo || action.doc.tipo}» del expediente. Si es el último documento de su gestión, quedará como faltante y podrás cargarlo de nuevo.</p>}
       {action.type === "state" && <p>«{action.gestion.titulo || action.gestion.tipo}» quedará {action.estado === "COMPLETADA" ? "completada por ajuste manual, incluso si no tiene un archivo adjunto" : "faltante para permitir una nueva carga"}. El cambio quedará registrado en la auditoría.</p>}
-      {action.type === "edit" && <div className="grid gap-4"><label>Título<input className="mt-1 w-full rounded-xl border p-3" maxLength={500} value={titulo} onChange={e => setTitulo(e.target.value)} /></label><label className={`${actionClass} cursor-pointer`}>{icon("upload_file")}{file ? file.name : "Seleccionar archivo de reemplazo (opcional)"}<input type="file" className="sr-only" onChange={e => setFile(e.target.files?.[0] || null)} /></label><p className="text-sm">Puedes cambiar el título, reemplazar el archivo o ambas cosas.</p></div>}
+      {action.type === "edit" && <div className="grid gap-4"><label>Título<input className="mt-1 w-full rounded-xl border p-3" maxLength={500} value={titulo} onChange={e => setTitulo(e.target.value)} /></label><p className="text-sm">Para corregir el archivo, usa Reemplazar junto al documento.</p></div>}
       {error && <p role="alert" className="mt-4 text-red-600">{error}</p>}
     </Modal>}
   </section>;

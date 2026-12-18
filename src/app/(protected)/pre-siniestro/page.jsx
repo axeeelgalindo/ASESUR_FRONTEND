@@ -7,6 +7,7 @@ import { formatCalendarDate } from "@/lib/calendarDate.mjs";
 import { photoSectorLabel } from "@/lib/casePhotos.mjs";
 import CaseInspector from "@/components/CaseInspector";
 import ChangeAdvisor from "@/components/ChangeAdvisor";
+import { useDocumentVersions } from "@/components/DocumentVersions";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import CasePhotos from "@/components/CasePhotos";
 
@@ -14,7 +15,7 @@ import CasePhotos from "@/components/CasePhotos";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import api, { apiGet, apiPost, apiPostForm, apiPatch, apiPutForm, fileUrl } from "@/lib/api";
+import api, { apiGet, apiPost, apiPostForm, apiPatch, fileUrl } from "@/lib/api";
 import { validateRut, formatRut } from "@/lib/rut";
 import comunasData from "@/lib/comunas.json";
 import { BANCOS_CHILE } from "@/lib/bancos";
@@ -115,12 +116,7 @@ export default function PreSiniestroPage() {
   const userId = session?.user?.id || session?.user?.sub || null;
   const isOps = ["OPERACIONES", "SUPERADMIN", "GERENTE", "MASTER"].includes(userRole);
   const isAsesor = userRole === "ASESOR";
-  // Puede editar/reemplazar documentos
-  const canEditDocs = (caso) => {
-    if (["OPERACIONES", "SUPERADMIN", "GERENTE", "MASTER"].includes(userRole)) return true;
-    if (userRole === "ASESOR" && caso?.asesorId === userId) return true;
-    return false;
-  };
+
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -220,15 +216,6 @@ export default function PreSiniestroPage() {
     file: null,
   });
 
-  // ✅ reemplazar doc existente
-  const [editDocModal, setEditDocModal] = useState({
-    open: false,
-    doc: null,
-    newFile: null,
-    newTitulo: "",
-    successMsg: null,
-    errorMsg: null,
-  });
 
   const [openReject, setOpenReject] = useState(false);
   const [rejectMotivo, setRejectMotivo] = useState("");
@@ -715,29 +702,11 @@ export default function PreSiniestroPage() {
     }
   };
 
-  const reemplazarDocPre = async () => {
-    if (!selected?.id || !editDocModal.doc || !editDocModal.newFile) return;
-    setEditDocModal((p) => ({ ...p, errorMsg: null, successMsg: null }));
-    setBusy(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", editDocModal.newFile);
-      if (editDocModal.newTitulo.trim()) fd.append("titulo", editDocModal.newTitulo.trim());
-
-      await apiPutForm(`/pre-siniestro/${selected.id}/documentos/${editDocModal.doc.id}`, fd);
-
-      const full = await apiGet(`/pre-siniestro/${selected.id}`);
-      setSelected(full);
-      setSelectedDocs(full.documentos || []);
-      // Mostrar éxito brevemente antes de cerrar
-      setEditDocModal((p) => ({ ...p, successMsg: "✅ Documento reemplazado correctamente.", newFile: null }));
-      setTimeout(() => setEditDocModal({ open: false, doc: null, newFile: null, newTitulo: "", successMsg: null, errorMsg: null }), 1500);
-    } catch (e) {
-      setEditDocModal((p) => ({ ...p, errorMsg: e?.response?.data?.error || e?.message || "Error reemplazando documento" }));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const versions = useDocumentVersions(selected, doc => {
+    const update = docs => docs.map(d => d.id === doc.id ? doc : d);
+    setSelectedDocs(update);
+    setSelected(prev => ({ ...prev, documentos: update(prev.documentos) }));
+  });
 
   const solicitarOps = async () => {
     if (!selected?.id) return;
@@ -2361,7 +2330,8 @@ export default function PreSiniestroPage() {
               </div>
             </Section>
 
-            <MasterCaseControls caso={selected} user={session?.user} onChange={async () => setSelected(await apiGet(`/pre-siniestro/${selected.id}`))} onDeleted={async () => { setOpenDetail(false); setSelected(null); setSuccessToast({ message: "Caso eliminado", detail: "Se eliminó el expediente y se registró la acción de MASTER." }); await refresh(query); }} />
+            {versions.modal}
+              <MasterCaseControls caso={selected} user={session?.user} onChange={async () => setSelected(await apiGet(`/pre-siniestro/${selected.id}`))} onDeleted={async () => { setOpenDetail(false); setSelected(null); setSuccessToast({ message: "Caso eliminado", detail: "Se eliminó el expediente y se registró la acción de MASTER." }); await refresh(query); }} />
               <CasePhotos key={selected.id} caso={selected} user={session?.user} onChange={(fotos) => setSelected((current) => ({ ...current, fotos }))} />
             {/* Recintos Afectados */}
             {selected?.recintos?.length > 0 && (
@@ -2488,16 +2458,8 @@ export default function PreSiniestroPage() {
                           <div className="text-[11px] font-bold text-on-surface-variant/60">{d.titulo || "Sin descripción"}</div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {canEditDocs(selected) && (
-                          <button
-                            onClick={() => setEditDocModal({ open: true, doc: d, newFile: null, newTitulo: d.titulo || "" })}
-                            title="Reemplazar documento"
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant transition hover:bg-amber-500/10 hover:text-amber-600"
-                          >
-                            <span className="material-symbols-outlined text-xl">swap_horiz</span>
-                          </button>
-                        )}
+                      <div className="flex flex-wrap items-center gap-2">
+                          {versions.actions(d)}
                         <a
                           href={fileUrl(d.urlArchivo)}
                           target="_blank"
@@ -2516,115 +2478,7 @@ export default function PreSiniestroPage() {
         )}
       </Drawer>
 
-      {/* MODAL: Reemplazar Documento */}
-      <Modal
-        open={editDocModal.open}
-        title="Reemplazar Documento"
-        onClose={() => setEditDocModal({ open: false, doc: null, newFile: null, newTitulo: "", successMsg: null, errorMsg: null })}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setEditDocModal({ open: false, doc: null, newFile: null, newTitulo: "", successMsg: null, errorMsg: null })} disabled={busy}>
-              Cancelar
-            </Button>
-            <Button onClick={reemplazarDocPre} disabled={busy || !editDocModal.newFile}>
-              <span className="material-symbols-outlined text-sm">swap_horiz</span>
-              {busy ? "Subiendo..." : "Confirmar Reemplazo"}
-            </Button>
-          </>
-        }
-      >
-        <div className="grid gap-5">
-          {/* Documento actual */}
-          <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-low p-4">
-            <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">Documento Actual</span>
-            <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
-              <span className="material-symbols-outlined text-2xl text-primary/60">description</span>
-              <div>
-                <div className="text-sm font-black text-on-surface">
-                  {TipoDocumentoLabel[editDocModal.doc?.tipo] || editDocModal.doc?.tipo}
-                </div>
-                <div className="text-[11px] font-bold text-on-surface-variant/60">
-                  {editDocModal.doc?.titulo || "Sin nombre"}
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <div className="flex max-sm:flex-wrap items-center gap-3 text-on-surface-variant/40">
-            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
-            <span className="material-symbols-outlined text-lg">arrow_downward</span>
-            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
-          </div>
-
-          {/* Nuevo título (opcional) */}
-          <Input
-            label="Nuevo Título Descriptivo (opcional)"
-            value={editDocModal.newTitulo}
-            onChange={(v) => setEditDocModal((p) => ({ ...p, newTitulo: v }))}
-            placeholder="Ej: Inspección v2, Mandato corregido..."
-          />
-
-          {/* Selector de nuevo archivo */}
-          <div className="flex flex-col gap-2">
-            <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70">
-              Nuevo Archivo <span className="text-error">*</span>
-            </span>
-            <label className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 sm:px-6 py-8 transition cursor-pointer
-              ${editDocModal.newFile
-                ? "border-amber-500/60 bg-amber-500/5"
-                : "border-outline-variant/30 bg-surface-container-lowest hover:border-amber-500/40 hover:bg-amber-500/5"
-              }`}>
-              <input
-                type="file"
-                accept="application/pdf,image/*"
-                className="hidden"
-                onChange={(e) => {
-                  // Capturar referencia al archivo INMEDIATAMENTE, fuera del setState callback
-                  const file = e.target.files?.[0] ?? null;
-                  setEditDocModal((p) => ({ ...p, newFile: file, errorMsg: null }));
-                  // Limpiar el input para permitir re-seleccionar el mismo archivo
-                  e.target.value = "";
-                }}
-              />
-              <span className={`material-symbols-outlined text-4xl mb-2 ${editDocModal.newFile ? "text-amber-500" : "text-amber-500/40"}`}>
-                upload_file
-              </span>
-              <p className={`text-sm font-bold text-center break-all px-2 ${editDocModal.newFile ? "text-on-surface" : "text-on-surface-variant/60"}`}>
-                {editDocModal.newFile ? editDocModal.newFile.name : "Haz clic para seleccionar el nuevo archivo"}
-              </p>
-              {editDocModal.newFile && (
-                <p className="text-[10px] font-bold text-amber-600 mt-1">
-                  {(editDocModal.newFile.size / 1024).toFixed(1)} KB — listo para subir
-                </p>
-              )}
-              {!editDocModal.newFile && (
-                <p className="text-xs font-medium text-on-surface-variant/40 mt-1">PDF o Imagen (Máx 20MB)</p>
-              )}
-            </label>
-          </div>
-
-          {/* Feedback de error */}
-          {editDocModal.errorMsg && (
-            <div className="rounded-xl border border-error/30 bg-error/5 p-3 text-[12px] font-bold text-error flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg">error</span>
-              {editDocModal.errorMsg}
-            </div>
-          )}
-
-          {/* Feedback de éxito */}
-          {editDocModal.successMsg && (
-            <div className="rounded-xl border border-tertiary/30 bg-tertiary/5 p-3 text-[12px] font-bold text-tertiary flex items-center gap-2">
-              <span className="material-symbols-outlined text-lg">check_circle</span>
-              {editDocModal.successMsg}
-            </div>
-          )}
-
-          {/* Aviso auditoría */}
-          <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-[11px] font-bold text-amber-700">
-            ⚠️ El archivo anterior será eliminado y reemplazado. Quedará registro del cambio en la bitácora del caso.
-          </div>
-        </div>
-      </Modal>
     </div >
   );
 }

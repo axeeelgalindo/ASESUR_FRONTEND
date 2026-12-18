@@ -4,13 +4,14 @@ import { useToast } from "@/components/ui/Toast";
 import PhotoSectorComments from "@/components/PhotoSectorComments";
 import CaseInspector from "@/components/CaseInspector";
 import ChangeAdvisor from "@/components/ChangeAdvisor";
+import { useDocumentVersions } from "@/components/DocumentVersions";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import { caseRole, puedeRecibirPresupuesto } from "@/lib/casePermissions";
 
 import React, { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import api, { apiGet, apiPost, apiPostForm, apiPatch, apiPatchForm, apiPutForm, apiDel, fileUrl } from "@/lib/api";
+import api, { apiGet, apiPost, apiPostForm, apiPatch, apiPatchForm, apiDel, fileUrl } from "@/lib/api";
 import comunasData from "@/lib/comunas.json";
 
 import { Pill } from "@/components/ui/Pill";
@@ -286,15 +287,6 @@ export default function SiniestroDetailPage() {
     const [pagoErr, setPagoErr] = useState(null);
     const [pagoSuccess, setPagoSuccess] = useState(null);
 
-    // ✅ Reemplazar documento existente
-    const [editDocModal, setEditDocModal] = useState({
-        open: false,
-        doc: null,
-        newFile: null,
-        newTitulo: "",
-        successMsg: null,
-        errorMsg: null,
-    });
 
     // ✅ Modo edición de datos generales
     const canEditInfo = ["OPERACIONES", "SUPERADMIN", "GERENTE", "MASTER", "ASESOR"].includes(userRole);
@@ -697,8 +689,9 @@ export default function SiniestroDetailPage() {
             });
             setOpenBudgetModal(false);
             setInfoSaved("Email con presupuesto enviado exitosamente.");
+            await reloadSelected();
         } catch (e) {
-            setError("Error enviando mail.");
+            setError(e.response?.data?.message || "Error enviando mail.");
         } finally {
             setBusy(false);
         }
@@ -941,24 +934,14 @@ export default function SiniestroDetailPage() {
         }
     };
 
-    const reemplazarDocSin = async () => {
-        if (!editDocModal.doc || !editDocModal.newFile) return;
-        setEditDocModal((p) => ({ ...p, errorMsg: null, successMsg: null }));
-        setBusy(true);
-        try {
-            const fd = new FormData();
-            fd.append("file", editDocModal.newFile);
-            if (editDocModal.newTitulo.trim()) fd.append("titulo", editDocModal.newTitulo.trim());
-            await apiPutForm(`/siniestros/${id}/documentos/${editDocModal.doc.id}`, fd);
-            await reloadSelected();
-            setEditDocModal((p) => ({ ...p, successMsg: "✅ Documento reemplazado correctamente.", newFile: null }));
-            setTimeout(() => setEditDocModal({ open: false, doc: null, newFile: null, newTitulo: "", successMsg: null, errorMsg: null }), 1500);
-        } catch (e) {
-            setEditDocModal((p) => ({ ...p, errorMsg: e?.response?.data?.error || e?.message || "Error reemplazando documento." }));
-        } finally {
-            setBusy(false);
-        }
-    };
+    const versions = useDocumentVersions(selected, reloadSelected, doc => {
+        setEmailGestion(null);
+        setEmailError("");
+        setEmailForm({ destinatarios: "", cc: "", asunto: "Documento actualizado · " + (doc.titulo || doc.tipo),
+            mensaje: "Adjunto la versión corregida del documento. Por favor, utiliza esta versión en adelante.",
+            files: [], adjuntosPath: [doc.urlArchivo] });
+        setOpenEmail(true);
+    });
 
     const addEvento = async () => {
         if (!bitForm.titulo) return;
@@ -1449,6 +1432,7 @@ export default function SiniestroDetailPage() {
                     </div>
                 </div>
 
+                {versions.modal}
                 <MasterCaseControls caso={selected} user={session?.user} onChange={reloadSelected} />
                 {/* Sección de Información & Tabs */}
                 <div className="grid gap-6 lg:grid-cols-12">
@@ -1919,6 +1903,7 @@ export default function SiniestroDetailPage() {
                                                 <>
                                                     {sorted.map((g, idx) => {
                                                         const isDone = g.estado === "COMPLETADA";
+                                                        const extraDocs = selected.documentos?.filter(d => d.id !== g.documentoRelacionadoId && (d.gestionCargaId === g.id || (!d.gestionCargaId && g.tipo === "DESPACHO_ANTECEDENTES_LIQUIDADOR" && d.tipo === "ENVIO_INFORMACION_LIQUIDADOR")));
                                                         const isBlocked = g.estado === "BLOQUEADA";
                                                         const isPending = g.estado === "PENDIENTE" || g.estado === "EN_PROGRESO";
 
@@ -1967,7 +1952,7 @@ export default function SiniestroDetailPage() {
                                                                                 : "border-outline-variant/10 bg-surface-container-lowest/50 opacity-60"
                                                                     )}
                                                                 >
-                                                                    <div className="flex flex-col gap-6 sm:flex-row sm:items-start justify-between">
+                                                                    <div className="flex flex-col gap-5 xl:flex-row xl:items-start justify-between">
                                                                         <div className="space-y-3">
                                                                             <div className="flex max-sm:flex-wrap items-center gap-3">
                                                                                 <div className={cls(
@@ -2010,11 +1995,13 @@ export default function SiniestroDetailPage() {
                                                                             </div>
                                                                         </div>
 
-                                                                        <div className="flex flex-col items-end gap-3 shrink-0">
+                                                                        <div className="flex min-w-0 flex-col items-start gap-3 xl:items-end">
                                                                             <Pill tone={tone} className="px-4 py-1.5 text-[11px]">{EstadoGestionLabel[g.estado]}</Pill>
 
+                                                                            {isDone && extraDocs?.map(d => <div key={d.id} className="flex flex-wrap items-center gap-2"><a className="text-xs text-primary underline" href={fileUrl(d.urlArchivo)} target="_blank" rel="noreferrer">{d.titulo || d.tipo}</a>{versions.actions(d)}</div>)}
                                                                             {isDone && g.documentoRelacionado && (
-                                                                                <div className="flex items-center gap-2">
+                                                                                <div className="flex max-w-full flex-wrap items-center gap-2 xl:justify-end">
+                                                                                    {versions.actions(g.documentoRelacionado)}
                                                                                     <a
                                                                                         href={fileUrl(g.documentoRelacionado.urlArchivo)}
                                                                                         target="_blank"
@@ -2301,7 +2288,7 @@ export default function SiniestroDetailPage() {
                                                                         <p className="text-[10px] font-bold text-on-surface-variant/40 uppercase tracking-widest">{fmt(ev.creadoEn)}</p>
                                                                     </div>
                                                                     <div className="flex items-center gap-2 shrink-0">
-                                                                        {!["Asignación de inspector", "Cambio de inspector"].includes(ev.titulo) && <button
+                                                                        {!["Documento reemplazado", "Asignación de inspector", "Cambio de inspector"].includes(ev.titulo) && <button
                                                                             onClick={() => openEditEvento(ev)}
                                                                             title="Editar evento"
                                                                             className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/5 text-primary opacity-0 group-hover:opacity-100 transition hover:bg-primary/15"
@@ -2472,7 +2459,7 @@ export default function SiniestroDetailPage() {
                                     </div>
                                     <div className="grid gap-4">
                                         {selected.documentos?.map(d => (
-                                            <div key={d.id} className="flex items-center gap-6 rounded-[2rem] border border-outline-variant/10 bg-surface-container-lowest/50 p-4 sm:p-6 transition-all hover:border-primary/20 hover:shadow-lg">
+                                            <div key={d.id} className="flex flex-wrap items-center gap-4 rounded-[2rem] border border-outline-variant/10 bg-surface-container-lowest/50 p-4 sm:p-6 transition-all hover:border-primary/20 hover:shadow-lg">
                                                 <div className="h-14 w-14 shrink-0 rounded-2xl bg-surface-container-high flex items-center justify-center text-primary shadow-inner">
                                                     <span className="material-symbols-outlined text-3xl">draft</span>
                                                 </div>
@@ -2480,16 +2467,8 @@ export default function SiniestroDetailPage() {
                                                     <p className="text-lg font-black text-on-surface truncate">{TipoDocumentoLabel[d.tipo]}</p>
                                                     <p className="text-[10px] font-black uppercase tracking-widest text-primary/60">{d.titulo || "Documento"}</p>
                                                 </div>
-                                                <div className="flex items-center gap-2 shrink-0">
-                                                    {canEditDocs(selected) && (
-                                                        <button
-                                                            onClick={() => setEditDocModal({ open: true, doc: d, newFile: null, newTitulo: d.titulo || "" })}
-                                                            title="Reemplazar documento"
-                                                            className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/20 bg-amber-500/5 text-amber-600 transition hover:bg-amber-500/20"
-                                                        >
-                                                            <span className="material-symbols-outlined text-xl">swap_horiz</span>
-                                                        </button>
-                                                    )}
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {versions.actions(d)}
                                                     <Button
                                                         variant="secondary"
                                                         onClick={() => {
@@ -3770,114 +3749,6 @@ export default function SiniestroDetailPage() {
                                     ))}
                                 </div>
                             )}
-                        </div>
-                    </div>
-                </Modal>
-            )}
-
-            {/* MODAL: Reemplazar Documento */}
-            {editDocModal.open && (
-                <Modal
-                    open={editDocModal.open}
-                    title="Reemplazar Documento"
-                    onClose={() => setEditDocModal({ open: false, doc: null, newFile: null, newTitulo: "", successMsg: null, errorMsg: null })}
-                    footer={
-                        <>
-                            <Button variant="secondary" onClick={() => setEditDocModal({ open: false, doc: null, newFile: null, newTitulo: "", successMsg: null, errorMsg: null })} disabled={busy}>
-                                Cancelar
-                            </Button>
-                            <Button onClick={reemplazarDocSin} disabled={busy || !editDocModal.newFile}>
-                                <span className="material-symbols-outlined text-sm">swap_horiz</span>
-                                {busy ? "Subiendo..." : "Confirmar Reemplazo"}
-                            </Button>
-                        </>
-                    }
-                >
-                    <div className="grid gap-5">
-                        {/* Documento actual */}
-                        <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-low p-4">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant/50">Documento Actual</span>
-                            <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
-                                <span className="material-symbols-outlined text-2xl text-primary/60">description</span>
-                                <div>
-                                    <div className="text-sm font-black text-on-surface">
-                                        {TipoDocumentoLabel[editDocModal.doc?.tipo] || editDocModal.doc?.tipo}
-                                    </div>
-                                    <div className="text-[11px] font-bold text-on-surface-variant/60">
-                                        {editDocModal.doc?.titulo || "Sin nombre"}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex max-sm:flex-wrap items-center gap-3 text-on-surface-variant/40">
-                            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
-                            <span className="material-symbols-outlined text-lg">arrow_downward</span>
-                            <div className="flex-1 min-w-0 border-t border-outline-variant/20"></div>
-                        </div>
-
-                        {/* Nuevo título opcional */}
-                        <Input
-                            label="Nuevo Título Descriptivo (opcional)"
-                            value={editDocModal.newTitulo}
-                            onChange={(v) => setEditDocModal((p) => ({ ...p, newTitulo: v }))}
-                            placeholder="Ej: Inspección v2, Mandato corregido..."
-                        />
-
-                        {/* Selector de nuevo archivo */}
-                        <div className="flex flex-col gap-2">
-                            <span className="ml-1 text-[11px] font-black uppercase tracking-wider text-on-surface-variant/70">
-                                Nuevo Archivo <span className="text-error">*</span>
-                            </span>
-                            <label className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 sm:px-6 py-8 transition cursor-pointer ${editDocModal.newFile
-                                ? "border-amber-500/60 bg-amber-500/5"
-                                : "border-outline-variant/30 bg-surface-container-lowest hover:border-amber-500/40 hover:bg-amber-500/5"
-                                }`}>
-                                <input
-                                    type="file"
-                                    accept="application/pdf,image/*"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0] ?? null;
-                                        setEditDocModal((p) => ({ ...p, newFile: file, errorMsg: null }));
-                                        e.target.value = "";
-                                    }}
-                                />
-                                <span className={`material-symbols-outlined text-4xl mb-2 ${editDocModal.newFile ? "text-amber-500" : "text-amber-500/40"}`}>
-                                    upload_file
-                                </span>
-                                <p className={`text-sm font-bold text-center break-all px-2 ${editDocModal.newFile ? "text-on-surface" : "text-on-surface-variant/60"}`}>
-                                    {editDocModal.newFile ? editDocModal.newFile.name : "Haz clic para seleccionar el nuevo archivo"}
-                                </p>
-                                {editDocModal.newFile && (
-                                    <p className="text-[10px] font-bold text-amber-600 mt-1">
-                                        {(editDocModal.newFile.size / 1024).toFixed(1)} KB — listo para subir
-                                    </p>
-                                )}
-                                {!editDocModal.newFile && (
-                                    <p className="text-xs font-medium text-on-surface-variant/40 mt-1">PDF o Imagen (Máx 20MB)</p>
-                                )}
-                            </label>
-                        </div>
-
-                        {/* Feedback error */}
-                        {editDocModal.errorMsg && (
-                            <div className="rounded-xl border border-error/30 bg-error/5 p-3 text-[12px] font-bold text-error flex items-center gap-2">
-                                <span className="material-symbols-outlined text-lg">error</span>
-                                {editDocModal.errorMsg}
-                            </div>
-                        )}
-
-                        {/* Feedback éxito */}
-                        {editDocModal.successMsg && (
-                            <div className="rounded-xl border border-tertiary/30 bg-tertiary/5 p-3 text-[12px] font-bold text-tertiary flex items-center gap-2">
-                                <span className="material-symbols-outlined text-lg">check_circle</span>
-                                {editDocModal.successMsg}
-                            </div>
-                        )}
-
-                        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-[11px] font-bold text-amber-700">
-                            ⚠️ El archivo anterior será eliminado y reemplazado. Quedará registro del cambio en la bitácora del caso.
                         </div>
                     </div>
                 </Modal>

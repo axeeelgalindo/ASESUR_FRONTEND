@@ -1,6 +1,7 @@
 "use client";
 import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { caseRole, managesAllCases } from "@/lib/casePermissions";
+import { useDocumentVersions } from "@/components/DocumentVersions";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import CasePhotos from "@/components/CasePhotos";
 
@@ -76,6 +77,7 @@ export default function CaptacionesPage() {
 
   const [openDetail, setOpenDetail] = useState(false);
   const [selected, setSelected] = useState(null);
+  const versions = useDocumentVersions(selected, doc => setSelected(prev => ({ ...prev, documentos: prev.documentos.map(d => d.id === doc.id ? doc : d) })));
 
   // Asignación de asesor (operaciones)
   const [asesores, setAsesores] = useState([]);
@@ -645,6 +647,7 @@ export default function CaptacionesPage() {
                 </section>
               )}
 
+              {versions.modal}
               <MasterCaseControls caso={selected} user={session?.user} onChange={async () => setSelected(await apiGet(`/casos/${selected.id}`))} onDeleted={async () => { setOpenDetail(false); setSelected(null); setSuccessToast({ message: "Caso eliminado", detail: "Se eliminó el expediente y se registró la acción de MASTER." }); await refresh(query); }} />
               <CasePhotos key={selected.id} caso={selected} user={session?.user} onChange={(fotos) => setSelected((current) => ({ ...current, fotos }))} />
               {/* Documentos */}
@@ -652,8 +655,8 @@ export default function CaptacionesPage() {
                 <h4 className="font-headline font-bold text-sm uppercase tracking-widest text-primary">Documentos ({selected.documentos?.length || 0})</h4>
                 <div className="space-y-2">
                   {(selected.documentos || []).map(d => (
+                    <div key={d.id} className="flex flex-wrap items-center gap-2">
                     <a
-                      key={d.id}
                       href={fileUrl(d.urlArchivo)}
                       target="_blank"
                       rel="noreferrer"
@@ -668,6 +671,8 @@ export default function CaptacionesPage() {
                       </div>
                       <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-all">download</span>
                     </a>
+                    {versions.actions(d)}
+                    </div>
                   ))}
                 </div>
               </section>
