@@ -5,6 +5,7 @@ import { ResponsiveTable } from "@/components/ui/ResponsiveTable";
 import { caseRole, puedeRecibirPresupuesto } from "@/lib/casePermissions";
 import { formatCalendarDate } from "@/lib/calendarDate.mjs";
 import { photoSectorLabel } from "@/lib/casePhotos.mjs";
+import CaseInspector from "@/components/CaseInspector";
 import ChangeAdvisor from "@/components/ChangeAdvisor";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import CasePhotos from "@/components/CasePhotos";
@@ -770,6 +771,11 @@ export default function PreSiniestroPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const inspectorChanged = ({ id, inspectorId, inspector }) => {
+    setSelected(p => p?.id === id ? { ...p, inspectorId, inspector } : p);
+    setAuthData(p => ({ ...p, inspectorId }));
   };
 
   const autorizar = async () => {
@@ -1843,7 +1849,7 @@ export default function PreSiniestroPage() {
             <Button variant="secondary" onClick={() => setOpenAuth(false)} disabled={busy}>
               Cancelar
             </Button>
-            <Button onClick={autorizar} disabled={busy || !authData.companiaSeguro || !authData.numeroSiniestro}>
+            <Button onClick={autorizar} disabled={busy || !selected?.inspectorId || !authData.companiaSeguro || !authData.numeroSiniestro}>
               <span className="material-symbols-outlined text-sm">bolt</span>
               Confirmar Autorización
             </Button>
@@ -1879,18 +1885,8 @@ export default function PreSiniestroPage() {
               onChange={(v) => setAuthData(p => ({ ...p, numeroSiniestro: v }))}
             />
             <div className="md:col-span-2">
-              <Select
-                label="Asignar Inspector"
-                value={authData.inspectorId}
-                onChange={(v) => setAuthData(p => ({ ...p, inspectorId: v }))}
-                options={[
-                  { value: "", label: "Dejar en blanco (Mismo asesor asignado)" },
-                  ...usuarios.filter(u => u.activo).map(u => ({
-                    value: u.id,
-                    label: `${u.nombre} - ${u.rol} (${u.email})`
-                  }))
-                ]}
-              />
+              {selected && <CaseInspector key={selected.id} caso={selected} onChanged={inspectorChanged} />}
+              {!selected?.inspectorId && <p className="mt-2 text-xs text-amber-700">Se requiere un inspector para iniciar la inspección. Solicita la asignación a Operaciones si no tienes permiso.</p>}
             </div>
             <div className="md:col-span-2">
               <Select
@@ -2190,6 +2186,7 @@ export default function PreSiniestroPage() {
                   </p>
                 </div>
 
+                <h3 className="font-bold">Responsables</h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-low p-5 transition hover:bg-surface-container-high">
                     <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/50">Asesor Asignado</span>
@@ -2205,6 +2202,9 @@ export default function PreSiniestroPage() {
                     </div>
                   </div>
 
+                  {selected.etapa === "PRE_SINIESTRO" && <div className="rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-low p-5">
+                    <CaseInspector key={selected.id} caso={selected} onChanged={inspectorChanged} />
+                  </div>}
                   <div className="group rounded-[1.5rem] border border-outline-variant/20 bg-surface-container-low p-5 transition hover:bg-surface-container-high">
                     <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/50">Captado por</span>
                     <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
@@ -2213,10 +2213,10 @@ export default function PreSiniestroPage() {
                       </div>
                       <div>
                         <div className="text-sm font-black">
-                          {selected.captadoPor?.nombre || (selected.creadoPor?.nombre || (selected.asesor?.nombre ? `${selected.asesor.nombre}` : "—"))}
+                          {selected.captadoPor?.nombre || "Sin registrar"}
                         </div>
                         <div className="text-[11px] font-medium text-on-surface-variant/60">
-                          {selected.captadoPor?.email || selected.creadoPor?.email || selected.asesor?.email || "—"}
+                          {selected.captadoPor?.email || "—"}
                         </div>
                       </div>
                     </div>

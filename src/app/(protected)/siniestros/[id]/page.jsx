@@ -2,6 +2,7 @@
 import { asignacionToast, errorEncargadoToast, inspeccionToast } from "@/lib/presupuestoToasts.mjs";
 import { useToast } from "@/components/ui/Toast";
 import PhotoSectorComments from "@/components/PhotoSectorComments";
+import CaseInspector from "@/components/CaseInspector";
 import ChangeAdvisor from "@/components/ChangeAdvisor";
 import MasterCaseControls from "@/components/MasterCaseControls";
 import { caseRole, puedeRecibirPresupuesto } from "@/lib/casePermissions";
@@ -1000,6 +1001,10 @@ export default function SiniestroDetailPage() {
     };
 
     const openCompletarGestion = (g) => {
+        if (g.tipo === "INSPECCION" && !selected?.inspectorId) {
+            toast("warning", "Inspección sin asignar", "Asigna un inspector en Responsables antes de registrar el acta.");
+            return;
+        }
         const defaultDoc =
             g.tipo === "INSPECCION"
                 ? "ACTA_INSPECCION"
@@ -1591,7 +1596,13 @@ export default function SiniestroDetailPage() {
                                             </div>
                                         </div>
                                         <div className="flex flex-col gap-1.5 rounded-2xl bg-surface-container-lowest/50 p-5 border border-outline-variant/10 shadow-sm transition-all hover:bg-surface-container-lowest md:col-span-2">
-                                            <div className="grid gap-6 md:grid-cols-3">
+                                            <h3 className="mb-3 font-bold">Responsables</h3>
+                                            <div className="grid gap-6 md:grid-cols-2">
+                                                <div>
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Captado por</span>
+                                                    <p className="mt-2 text-sm font-black">{selected.captadoPor?.nombre || "Sin registrar"}</p>
+                                                    <p className="text-[11px] break-words">{selected.captadoPor?.email}</p>
+                                                </div>
                                                 <div>
                                                     <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Asesor Asignado</span>
                                                     <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
@@ -1605,18 +1616,11 @@ export default function SiniestroDetailPage() {
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div>
-                                                    <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Inspector</span>
-                                                    <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
-                                                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
-                                                            <span className="material-symbols-outlined text-xl">plumbing</span>
-                                                        </div>
-                                                        <div>
-                                                            <div className="text-sm font-black">{selected.inspector?.nombre || selected.asesor?.nombre || "No asignado"}</div>
-                                                            <div className="text-[11px] font-medium text-on-surface-variant/60">{selected.inspector?.email || selected.asesor?.email || "—"}</div>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                <CaseInspector key={selected.id} caso={selected} onChanged={({ inspectorId, inspector }, warning) => {
+                                                    setSelected(p => ({ ...p, inspectorId, inspector }));
+                                                    toast(warning ? "warning" : "success", "Inspector actualizado", warning || inspector.nombre);
+                                                    reloadSelected();
+                                                }} />
                                                 <div>
                                                     <span className="text-[10px] font-black uppercase tracking-widest text-primary/60">Encargado de Presupuesto</span>
                                                     <div className="mt-2 flex max-sm:flex-wrap items-center gap-3">
@@ -2297,13 +2301,13 @@ export default function SiniestroDetailPage() {
                                                                         <p className="text-[10px] font-bold text-on-surface-variant/40 uppercase tracking-widest">{fmt(ev.creadoEn)}</p>
                                                                     </div>
                                                                     <div className="flex items-center gap-2 shrink-0">
-                                                                        <button
+                                                                        {!["Asignación de inspector", "Cambio de inspector"].includes(ev.titulo) && <button
                                                                             onClick={() => openEditEvento(ev)}
                                                                             title="Editar evento"
                                                                             className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-primary/5 text-primary opacity-0 group-hover:opacity-100 transition hover:bg-primary/15"
                                                                         >
                                                                             <span className="material-symbols-outlined text-base">edit</span>
-                                                                        </button>
+                                                                        </button>}
                                                                         <Pill tone={ev.completado ? "green" : "amber"}>{ev.completado ? "Resuelto" : "Pendiente"}</Pill>
                                                                     </div>
                                                                 </div>

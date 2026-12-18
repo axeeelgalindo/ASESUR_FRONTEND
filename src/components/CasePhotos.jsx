@@ -26,7 +26,7 @@ export default function CasePhotos({ caso, user, onChange }) {
   const fileInput = useRef(null);
   const replacementInput = useRef(null);
   const privileged = ["SUPERADMIN", "MASTER", "GERENTE", "OPERACIONES"].includes(caseRole(user));
-  const inspector = caso.inspectorId === user?.id || (!caso.inspectorId && caso.asesorId === user?.id);
+  const inspector = Boolean(user?.id && caso.inspectorId === user.id);
   const canUpload = privileged || [caso.asesorId, caso.inspectorId, caso.captadoPorId, caso.creadoPorId].includes(user?.id);
   const run = async (action) => {
     setBusy(true);
